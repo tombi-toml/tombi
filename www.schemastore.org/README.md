@@ -41,3 +41,9 @@ The `tombi://` scheme is fully compatible with the standard JSON Schema Store UR
 - `tombi://www.schemastore.org/...` (uses embedded schema)
 
 Both URLs point to the same schema content, but the `tombi://` version uses the embedded copy for better performance and offline support.
+
+## Updating the bundled schemas
+
+The [sync workflow](../.github/workflows/sync_schemastore.yml) checks SchemaStore for Cargo and PyProject updates every Saturday at 00:00 Japan time. It uses [upstream.json](upstream.json) to track the source commits incorporated into the bundled schemas.
+
+If the workflow reports a merge conflict, apply the upstream changes to the bundled schema by hand and update its source commit in `upstream.json` in the same pull request.
