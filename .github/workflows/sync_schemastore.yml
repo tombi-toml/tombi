@@ -40,9 +40,9 @@ jobs:
           body: |
             Integrate upstream Cargo and PyProject schema updates while preserving Tombi customizations.
 
-            The source commits are recorded in `www.schemastore.org/upstream.json`.
+            The source commits are recorded in `.github/scripts/schemastore-upstream.json`.
             CI for this pull request requires maintainer approval because it uses `GITHUB_TOKEN`.
           add-paths: |
             www.schemastore.org/cargo.json
             www.schemastore.org/pyproject.json
-            www.schemastore.org/upstream.json
+            .github/scripts/schemastore-upstream.json

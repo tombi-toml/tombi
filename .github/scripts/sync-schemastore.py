@@ -10,7 +10,7 @@ from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parents[2]
 SCHEMAS = ROOT / "www.schemastore.org"
-MANIFEST = SCHEMAS / "upstream.json"
+MANIFEST = Path(__file__).with_name("schemastore-upstream.json")
 SCHEMA_NAMES = {"cargo.json", "pyproject.json"}
 SHA = re.compile(r"[0-9a-f]{40}")
 REF = re.compile(r'("\$ref"\s*:\s*)("(?:\\.|[^"\\])*")')
@@ -90,7 +90,7 @@ def main():
         not isinstance(sha, str) or not SHA.fullmatch(sha) for sha in revisions.values()
     ):
         raise ValueError(
-            "upstream.json must pin cargo.json and pyproject.json to commit SHAs"
+            f"{MANIFEST.name} must pin cargo.json and pyproject.json to commit SHAs"
         )
 
     updates = {}
@@ -137,7 +137,7 @@ def main():
                 )
             if merged.returncode:
                 raise ValueError(
-                    "upstream overlaps local changes; merge manually and update upstream.json"
+                    f"upstream overlaps local changes; merge manually and update {MANIFEST.name}"
                 )
             merged_customizations = customizations(parse_json(merged.stdout))
             if any(

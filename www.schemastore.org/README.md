@@ -44,6 +44,6 @@ Both URLs point to the same schema content, but the `tombi://` version uses the 
 
 ## Updating the bundled schemas
 
-The [sync workflow](../.github/workflows/sync_schemastore.yml) checks SchemaStore for Cargo and PyProject updates every Saturday at 00:00 Japan time. It uses [upstream.json](upstream.json) to track the source commits incorporated into the bundled schemas.
+The [sync workflow](../.github/workflows/sync_schemastore.yml) checks SchemaStore for Cargo and PyProject updates every Saturday at 00:00 Japan time. It uses [schemastore-upstream.json](../.github/scripts/schemastore-upstream.json) to track the source commits incorporated into the bundled schemas.
 
-If the workflow reports a merge conflict, apply the upstream changes to the bundled schema by hand and update its source commit in `upstream.json` in the same pull request.
+If the workflow reports a merge conflict, apply the upstream changes to the bundled schema by hand and update its source commit in `schemastore-upstream.json` in the same pull request.
