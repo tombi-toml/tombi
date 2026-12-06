@@ -93,6 +93,9 @@ workflows:
         - 'actions/upload-artifact@v7.0.2'
         - 'snapcore/action-build@v1.3.0'
         - 'snapcore/action-publish@v1.2.0'
+    '.github/workflows/sync_schemastore.yml':
+        - 'actions/checkout@v7.0.1'
+        - 'peter-evans/create-pull-request@v8.1.1'
     '.github/workflows/toml-test.yml':
         - 'actions/checkout@v7.0.1'
         - 'jdx/mise-action@v5.0.0'
@@ -232,6 +235,11 @@ dependencies:
         commit: 'sha1-d1434d08867e3ee9daa34448df10607b98908d29'
         owner_id: 7289241
         repo_id: 812112570
+    'peter-evans/create-pull-request@v8.1.1':
+        ref: 'v8.1.1'
+        commit: 'sha1-5f6978faf089d4d20b00c7766989d076bb2fc7f1'
+        owner_id: 18365890
+        repo_id: 197176365
     'pyo3/maturin-action@v1.51.0':
         ref: 'v1.51.0'
         commit: 'sha1-e83996d129638aa358a18fbd1dfb82f0b0fb5d3b'
