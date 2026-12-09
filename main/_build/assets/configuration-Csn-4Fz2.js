@@ -352,7 +352,7 @@ array-comma-space-width = 1
 comment-style = "normalize"
 date-time-delimiter = "T"
 group-blank-lines-limit = 1
-indent-multiline-strings = true
+indent-multiline-strings = false
 indent-style = "space"
 indent-sub-tables = false
 indent-table-key-value-pairs = false
@@ -447,7 +447,7 @@ format = {
     array-comma-space-width = 1,
     date-time-delimiter = "space",
     group-blank-lines-limit = 1,
-    indent-multiline-strings = false,
+    indent-multiline-strings = true,
     indent-style = "tab",
     indent-sub-tables = true,
     indent-table-key-value-pairs = true,
@@ -679,23 +679,23 @@ key5 = "value5"`,language:"toml"}),`
 `,e(n.p,{children:"Indent multi-line basic strings."}),`
 `,e(n.ul,{get children(){return[`
 `,e(n.li,{get children(){return["Type: ",e(n.code,{children:"Boolean"})]}}),`
-`,e(n.li,{get children(){return["Default: ",e(n.code,{children:"true"})]}}),`
+`,e(n.li,{get children(){return["Default: ",e(n.code,{children:"false"})]}}),`
 `]}}),`
-`,e(n.p,{get children(){return["Tombi indents continuation lines one level deeper using ",e(n.code,{children:"indent-style"})," and ",e(n.code,{children:"indent-width"}),". For strings with LF line endings and no leading whitespace in the value, Tombi adds line-ending backslashes where needed and escapes newlines that belong to the value."]}}),`
+`,e(n.p,{get children(){return["When ",e(n.code,{children:"true"}),", Tombi indents continuation lines one level deeper using ",e(n.code,{children:"indent-style"})," and ",e(n.code,{children:"indent-width"}),". For strings with LF line endings and no leading whitespace in the value, Tombi adds line-ending backslashes where needed and escapes newlines that belong to the value."]}}),`
 `,e(r,{code:`# BEFORE
 message = """
 Hello, world!
 
 """
 
-# AFTER
+# AFTER (\`indent-multiline-strings = true\`)
 message = """\\
   Hello, world!\\n\\
   \\n\\
   """`,language:"toml"}),`
 `,e(n.p,{get children(){return["Both forms read as ",e(n.code,{children:'"Hello, world!\\n\\n"'}),"."]}}),`
 `,e(n.p,{children:"When a string contains CRLF line endings or a line whose leading whitespace belongs to the value, Tombi indents only existing continuation lines."}),`
-`,e(n.p,{get children(){return["Set the rule to ",e(n.code,{children:"false"})," to preserve the original spelling and indentation. Multi-line literal strings preserve their whitespace."]}}),`
+`,e(n.p,{children:"By default, Tombi preserves the original spelling and indentation. Multi-line literal strings preserve their whitespace."}),`
 `,e(n.h3,{id:"format-rules-indent-style",className:"group relative heading-with-anchor",children:"format.rules.indent-style"}),`
 `,e(n.p,{children:"The style of indentation"}),`
 `,e(n.p,{children:"Whether to use spaces or tabs for indentation."}),`
