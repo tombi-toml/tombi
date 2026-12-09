@@ -127,12 +127,12 @@ mod hover_keys_value {
     test_hover_keys_value!(
         #[tokio::test]
         async fn string_value_multiline_basic_decodes_continuation(
-            "value = \"\"\"\n█hello\\\n    world\\nnext\"\"\"",
+            "value = \"\"\"\n█hello\\\n    world\\nnext\\r\\nlast\"\"\"",
         ) -> Ok({
             "Keys": "value",
             "Value": "String",
-            "Hover Contains": ["Value:\n\n```\nhelloworld\nnext\n```"],
-            "String Value": "helloworld\nnext"
+            "Hover Contains": [r"Value: `helloworld\nnext\r\nlast`"],
+            "String Value": "helloworld\nnext\r\nlast"
         });
     );
 
@@ -155,13 +155,13 @@ mod hover_keys_value {
 
     test_hover_keys_value!(
         #[tokio::test]
-        async fn string_value_multiline_literal_uses_safe_fence(
-            "value = '''\n█```\n**text**\n'''",
+        async fn string_value_multiline_literal_uses_safe_inline_code(
+            "value = '''\n█```\nC:\\path\n**text**\n'''",
         ) -> Ok({
             "Keys": "value",
             "Value": "String",
-            "Hover Contains": ["Value:\n\n````\n```\n**text**\n\n````"],
-            "String Value": "```\n**text**\n"
+            "Hover Contains": [r"Value: ```` ```\nC:\\path\n**text**\n ````"],
+            "String Value": "```\nC:\\path\n**text**\n"
         });
     );
 
