@@ -277,7 +277,7 @@
         },
         "indent-multiline-strings": {
           "title": "Multi-line string indentation",
-          "description": "In multi-line basic strings, lines continued by an unescaped line-ending\nbackslash follow the configured indentation style and width.\n\n```toml\n# BEFORE\nmessage = \"\"\"\\\nHello, \\\n  world!\\\n\"\"\"\n\n# AFTER (`indent-multiline-strings = true`)\nmessage = \"\"\"\\\n  Hello, \\\n  world!\\\n  \"\"\"\n```",
+          "description": "Indent multi-line basic strings using the configured indentation style\nand width. For strings with LF line endings, the formatter adds line\ncontinuations and escapes whitespace that is part of the string value.\nIn strings containing CRLF, it indents existing continuation lines.\n\n```toml\n# BEFORE\nmessage = \"\"\"\nHello, world!\n\n\"\"\"\n\n# AFTER (`indent-multiline-strings = true`)\nmessage = \"\"\"\\\n  Hello, world!\\n\\\n  \\n\\\n  \"\"\"\n```",
           "type": [
             "boolean",
             "null"
