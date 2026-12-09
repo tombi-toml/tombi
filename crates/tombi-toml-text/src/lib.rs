@@ -76,7 +76,8 @@ pub fn try_from_multi_line_basic_string(
     value: &str,
     toml_version: TomlVersion,
 ) -> Result<Cow<'_, str>, ParseError> {
-    let content = value[3..value.len() - 3].trim_start_matches('\n');
+    let content = &value[3..value.len() - 3];
+    let content = content.strip_prefix('\n').unwrap_or(content);
     parse_basic_string(content, toml_version, true)
 }
 

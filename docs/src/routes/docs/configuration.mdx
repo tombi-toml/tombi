@@ -360,23 +360,32 @@ key5 = "value5"
 
 ### format.rules.indent-multiline-strings
 
-Indent continuation lines in multi-line basic strings.
+Indent multi-line basic strings.
 
 - Type: `Boolean`
 - Default: `true`
 
-After an unescaped line-ending backslash, Tombi indents the continued line one level deeper using `indent-style` and `indent-width`. This also aligns a closing delimiter on its own continuation line with the continued text. TOML ignores this indentation when reading the string.
+Tombi indents the body and any closing delimiter on its own line one level deeper using `indent-style` and `indent-width`. For strings with LF line endings, Tombi adds line-ending backslashes where needed and escapes newlines and leading whitespace that belong to the value.
 
 ```toml
+# BEFORE
+message = """
+Hello, world!
+
+"""
+
+# AFTER
 message = """\
-  Hello, \
-  world!\
+  Hello, world!\n\
+  \n\
   """
 ```
 
-This example reads as `"Hello, world!"`. To include a newline in the value, write `\n` before the line-ending backslash.
+Both forms read as `"Hello, world!\n\n"`.
 
-Set the rule to `false` to preserve the original continuation indentation. Ordinary line breaks and multi-line literal strings preserve their whitespace.
+In strings containing CRLF line endings, Tombi indents existing continuation lines. This preserves literal CRLF line breaks for parsers that retain them.
+
+Set the rule to `false` to preserve the original spelling and indentation. Multi-line literal strings preserve their whitespace.
 
 ### format.rules.indent-style
 

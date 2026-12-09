@@ -114,6 +114,18 @@ mod test {
 
     test_decode! {
         #[test]
+        fn multiline_basic_string_preserves_leading_blank_lines(
+            r#"
+            key = """
+
+            value
+            """
+            "#
+        ) -> Ok(json!({"key": {"type": "string", "value": "\nvalue\n"}}))
+    }
+
+    test_decode! {
+        #[test]
         fn check_test_case(
             r#"
             beee = """

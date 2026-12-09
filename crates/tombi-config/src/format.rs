@@ -105,20 +105,22 @@ pub struct FormatRules {
 
     /// # Multi-line string indentation
     ///
-    /// In multi-line basic strings, lines continued by an unescaped line-ending
-    /// backslash follow the configured indentation style and width.
+    /// Indent multi-line basic strings using the configured indentation style
+    /// and width. For strings with LF line endings, the formatter adds line
+    /// continuations and escapes whitespace that is part of the string value.
+    /// In strings containing CRLF, it indents existing continuation lines.
     ///
     /// ```toml
     /// # BEFORE
-    /// message = """\
-    /// Hello, \
-    ///   world!\
+    /// message = """
+    /// Hello, world!
+    ///
     /// """
     ///
     /// # AFTER (`indent-multiline-strings = true`)
     /// message = """\
-    ///   Hello, \
-    ///   world!\
+    ///   Hello, world!\n\
+    ///   \n\
     ///   """
     /// ```
     #[cfg_attr(
