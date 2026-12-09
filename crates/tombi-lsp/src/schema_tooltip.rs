@@ -1,3 +1,5 @@
+use std::borrow::Cow;
+
 #[derive(Clone, Debug, Eq, Hash, PartialEq)]
 pub(crate) enum SchemaTooltip {
     Content(SchemaTooltipContent),
@@ -186,12 +188,17 @@ impl SchemaTooltipContent {
                 }
                 writeln!(output, "Type: `{}`\n", self.value_type)?;
                 if let Some(value) = string_value {
-                    if value.contains(['\r', '\n']) {
-                        let fence = "`".repeat(longest_backtick_run(value).max(2) + 1);
-                        writeln!(output, "Value:\n\n{fence}\n{value}\n{fence}\n")?;
+                    let value = if value.contains(['\r', '\n']) {
+                        Cow::Owned(
+                            value
+                                .replace('\\', "\\\\")
+                                .replace('\r', "\\r")
+                                .replace('\n', "\\n"),
+                        )
                     } else {
-                        writeln!(output, "Value: {}\n", inline_code(value))?;
-                    }
+                        Cow::Borrowed(value)
+                    };
+                    writeln!(output, "Value: {}\n", inline_code(&value))?;
                 }
             }
         }
