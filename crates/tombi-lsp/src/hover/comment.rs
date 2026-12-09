@@ -145,6 +145,7 @@ async fn get_comment_directive_toml_content_hover_content(
             &directive_ast
                 .into_document_tree_and_errors(toml_version, &decoded)
                 .tree,
+            &content,
             offset_in_content,
             &keys,
             &schema_context,

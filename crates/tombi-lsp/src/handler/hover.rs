@@ -105,7 +105,14 @@ pub async fn handle_hover(
         strict,
     );
 
-    let mut hover_content = get_hover_content(document_tree, offset, &keys, &schema_context).await;
+    let mut hover_content = get_hover_content(
+        document_tree,
+        document_source.text(),
+        offset,
+        &keys,
+        &schema_context,
+    )
+    .await;
 
     if let Some(HoverContent::Value(hover_value_content)) = &mut hover_content {
         hover_value_content.span = span;

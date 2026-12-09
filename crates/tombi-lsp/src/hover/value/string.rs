@@ -40,7 +40,7 @@ impl GetHoverContent for tombi_document_tree_syntax::String<'_> {
                 return Some(hover_content);
             }
 
-            let mut hover_content = if let Some(current_schema) = current_schema {
+            if let Some(current_schema) = current_schema {
                 match current_schema.schema_view.as_ref() {
                     SchemaView::String(string_schema) => {
                         if let Some(r#enum) = &string_schema.r#enum
@@ -305,11 +305,7 @@ impl GetHoverContent for tombi_document_tree_syntax::String<'_> {
                     schema_tooltip: None,
                     string_value: None,
                 }))
-            };
-            if let Some(HoverContent::Value(content)) = &mut hover_content {
-                content.string_value = Some(self.value().to_owned());
             }
-            hover_content
         }
         .boxed()
     }

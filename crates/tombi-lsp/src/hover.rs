@@ -13,6 +13,7 @@ use constraints::ValueConstraints;
 use itertools::Itertools;
 
 use crate::schema_tooltip::{SchemaTooltip, SchemaTooltipContent, SchemaTooltipContext};
+use tombi_document_tree_syntax::{DocumentTree, Key, Value, dig_accessors};
 use tombi_schema_store::{
     Accessor, Accessors, AllOfSchema, AnyOfSchema, CurrentSchema, OneOfSchema, SchemaUri,
     SchemaView, ValueType, get_schema_name,
@@ -27,25 +28,28 @@ pub(super) enum CompositeKind {
 }
 
 pub async fn get_hover_content(
-    tree: &tombi_document_tree_syntax::DocumentTree<'_>,
+    tree: &DocumentTree<'_>,
+    source: &str,
     offset: tombi_text::Offset,
-    keys: &[tombi_document_tree_syntax::Key<'_>],
+    keys: &[Key<'_>],
     schema_context: &tombi_schema_store::SchemaContext<'_>,
 ) -> Option<HoverContent> {
-    let table = tree.deref();
-    match schema_context.root_schema {
-        Some(document_schema) => {
-            let current_schema = document_schema.as_current_schema();
-            table
-                .get_hover_content(offset, keys, &[], current_schema.as_ref(), schema_context)
-                .await
-        }
-        None => {
-            table
-                .get_hover_content(offset, keys, &[], None, schema_context)
-                .await
-        }
+    let current_schema = schema_context
+        .root_schema
+        .and_then(|schema| schema.as_current_schema());
+    let mut hover_content = tree
+        .deref()
+        .get_hover_content(offset, keys, &[], current_schema.as_ref(), schema_context)
+        .await?;
+
+    if let HoverContent::Value(content) = &mut hover_content
+        && let Some((_, Value::String(string))) = dig_accessors(tree, content.accessors.as_ref())
+        && string.value() != &source[string.unquoted_span()]
+    {
+        content.string_value = Some(string.value().to_owned());
     }
+
+    Some(hover_content)
 }
 
 pub(super) trait GetHoverContent {
