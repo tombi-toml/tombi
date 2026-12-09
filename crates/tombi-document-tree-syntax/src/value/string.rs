@@ -1,4 +1,4 @@
-use tombi_ast_syntax::{AstNode, SyntaxToken, TombiValueCommentDirective};
+use tombi_ast_syntax::{AstNode, TombiValueCommentDirective};
 use tombi_toml_text::{
     to_basic_string, to_literal_string, to_multi_line_basic_string, to_multi_line_literal_string,
 };
@@ -13,7 +13,6 @@ use tombi_document_tree::StringKind;
 #[derive(Debug, Clone, PartialEq)]
 pub struct String<'t> {
     kind: StringKind,
-    value_differs_from_source: bool,
     value: crate::DocumentText<'t>,
     span: tombi_text::Span,
     pub(crate) comment_directives: Option<Vec<TombiValueCommentDirective>>,
@@ -38,14 +37,11 @@ impl<'t> crate::String<'t> {
     fn new(
         kind: StringKind,
         value: crate::DocumentText<'t>,
-        token: SyntaxToken<'t>,
+        span: tombi_text::Span,
         comment_directives: Option<Vec<TombiValueCommentDirective>>,
     ) -> Self {
-        let span = token.span();
-        let source_value = &token.text()[unquoted_span(kind, span) - span.start];
         Self {
             kind,
-            value_differs_from_source: source_value != value.as_str(),
             value,
             span,
             comment_directives,
@@ -63,18 +59,26 @@ impl<'t> crate::String<'t> {
     }
 
     #[inline]
-    pub fn value_differs_from_source(&self) -> bool {
-        self.value_differs_from_source
-    }
-
-    #[inline]
     pub fn span(&self) -> tombi_text::Span {
         self.span
     }
 
     #[inline]
     pub fn unquoted_span(&self) -> tombi_text::Span {
-        unquoted_span(self.kind, self.span)
+        match self.kind() {
+            StringKind::BasicString | StringKind::LiteralString => {
+                let mut span = self.span;
+                span.start += 1;
+                span.end -= 1;
+                span
+            }
+            StringKind::MultiLineBasicString | StringKind::MultiLineLiteralString => {
+                let mut span = self.span;
+                span.start += 3;
+                span.end -= 3;
+                span
+            }
+        }
     }
 
     #[inline]
@@ -83,16 +87,6 @@ impl<'t> crate::String<'t> {
     ) -> Option<impl Iterator<Item = &TombiValueCommentDirective> + '_> {
         self.comment_directives.as_deref().map(|d| d.iter())
     }
-}
-
-fn unquoted_span(kind: StringKind, mut span: tombi_text::Span) -> tombi_text::Span {
-    let delimiter_width = match kind {
-        StringKind::BasicString | StringKind::LiteralString => 1,
-        StringKind::MultiLineBasicString | StringKind::MultiLineLiteralString => 3,
-    };
-    span.start += delimiter_width;
-    span.end -= delimiter_width;
-    span
 }
 
 impl<'t> ValueImpl for crate::String<'t> {
@@ -176,7 +170,7 @@ impl<'t> IntoDocumentTreeWithContext<'t, crate::Value<'t>>
 fn into_string_and_errors<'t, T: AstNode<'t>>(
     node: T,
     string_kind: StringKind,
-    token: Option<SyntaxToken<'t>>,
+    token: Option<tombi_ast_syntax::SyntaxToken<'t>>,
     span: tombi_text::Span,
     context: &crate::DocumentTreeContext<'t>,
 ) -> DocumentTreeAndErrors<crate::Value<'t>> {
@@ -195,7 +189,7 @@ fn into_string_and_errors<'t, T: AstNode<'t>>(
         Ok(value) => crate::Value::String(crate::String::new(
             string_kind,
             value,
-            token,
+            token.span(),
             comment_directives,
         )),
         Err(error) => {

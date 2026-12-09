@@ -188,15 +188,16 @@ mod hover_keys_value {
     test_hover_keys_value!(
         #[tokio::test]
         async fn string_value_nested_array_retains_full_accessor(
-            r#"items = [{ value = "█nested" }]"#,
+            r#"items = [{ value = "█n\u0065sted" }]"#,
         ) -> Ok({
             "Keys": "items[0].value",
             "Value": "String",
             "Hover Contains": [
                 "Keys: `items[0].value`",
                 "Type: `String`",
+                "Value: `nested`",
             ],
-            "String Value": None
+            "String Value": Some("nested")
         });
     );
 
