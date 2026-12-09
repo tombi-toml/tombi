@@ -122,6 +122,7 @@ where
             )),
             span: None,
             schema_tooltip: None,
+            string_value: None,
         });
         hover_value_content
             .schema_document_uri
@@ -234,6 +235,7 @@ impl GetHoverContent for tombi_schema_store::AllOfSchema {
                         schema_document_uri: super::current_schema_link_uri(Some(current_schema)),
                         span: None,
                         schema_tooltip: None,
+                        string_value: None,
                     });
 
             if let Some(default) = self

@@ -223,7 +223,13 @@ mod tests {
              \t
               \t
              """ # end
-            "#.replace(r"\t", "\t")
+            "#.replace(r"\t", "\t"),
+            FormatOptions {
+                rules: Some(FormatRules {
+                    indent_multiline_strings: Some(true),
+                    ..Default::default()
+                }),
+            },
         ) -> Ok(
             &r#"
             key = """\
@@ -246,7 +252,13 @@ mod tests {
 
 
               """  # end
-            "#.replace(r"\t", "\t")
+            "#.replace(r"\t", "\t"),
+            FormatOptions {
+                rules: Some(FormatRules {
+                    indent_multiline_strings: Some(true),
+                    ..Default::default()
+                }),
+            },
         ) -> Ok(source)
     }
 
@@ -277,6 +289,7 @@ mod tests {
             "#,
             FormatOptions {
                 rules: Some(FormatRules {
+                    indent_multiline_strings: Some(true),
                     indent_width: Some(4.into()),
                     ..Default::default()
                 }),
@@ -302,6 +315,7 @@ mod tests {
             "#,
             FormatOptions {
                 rules: Some(FormatRules {
+                    indent_multiline_strings: Some(true),
                     indent_style: Some(IndentStyle::Tab),
                     ..Default::default()
                 }),
@@ -327,7 +341,13 @@ mod tests {
              y
              z
               """
-            "#
+            "#,
+            FormatOptions {
+                rules: Some(FormatRules {
+                    indent_multiline_strings: Some(true),
+                    ..Default::default()
+                }),
+            },
         ) -> Ok(
             r#"
             key = """
@@ -350,7 +370,13 @@ mod tests {
             second
             """
             ]
-            "#
+            "#,
+            FormatOptions {
+                rules: Some(FormatRules {
+                    indent_multiline_strings: Some(true),
+                    ..Default::default()
+                }),
+            },
         ) -> Ok(
             r#"
             key = [
@@ -370,7 +396,13 @@ mod tests {
             key3 = """
               multi line basic string
             """
-            "#
+            "#,
+            FormatOptions {
+                rules: Some(FormatRules {
+                    indent_multiline_strings: Some(true),
+                    ..Default::default()
+                }),
+            },
         ) -> Ok(source)
     }
 
@@ -384,7 +416,13 @@ mod tests {
 
             \tsecond
              """
-            "#.replace(r"\t", "\t").replace(r"\s", " ")
+            "#.replace(r"\t", "\t").replace(r"\s", " "),
+            FormatOptions {
+                rules: Some(FormatRules {
+                    indent_multiline_strings: Some(true),
+                    ..Default::default()
+                }),
+            },
         ) -> Ok(source)
     }
 
@@ -398,7 +436,13 @@ mod tests {
               \n\
               \tsecond\n\
               \u0020"""
-            "#
+            "#,
+            FormatOptions {
+                rules: Some(FormatRules {
+                    indent_multiline_strings: Some(true),
+                    ..Default::default()
+                }),
+            },
         ) -> Ok(source)
     }
 
@@ -409,32 +453,38 @@ mod tests {
             key = """
               value
             """
+            "#,
+            FormatOptions {
+                rules: Some(FormatRules {
+                    indent_multiline_strings: Some(true),
+                    ..Default::default()
+                }),
+            },
+        ) -> Ok(source)
+    }
+
+    test_format! {
+        #[tokio::test]
+        async fn multiline_basic_ordinary_disabled_by_default(
+            r#"
+            key = """
+            first
+            second
+            """
             "#
         ) -> Ok(source)
     }
 
     test_format! {
         #[tokio::test]
-        async fn multiline_basic_ordinary_disabled(
-            r#"
-            key = """
-            first
-              second
-            """
-            "#,
+        async fn multiline_basic_single_physical_line(
+            r#"key = """  value\nvalue  """"#,
             FormatOptions {
                 rules: Some(FormatRules {
-                    indent_multiline_strings: Some(false),
+                    indent_multiline_strings: Some(true),
                     ..Default::default()
                 }),
-            }
-        ) -> Ok(source)
-    }
-
-    test_format! {
-        #[tokio::test]
-        async fn multiline_basic_single_physical_line(
-            r#"key = """  value\nvalue  """"#
+            },
         ) -> Ok(source)
     }
 
@@ -447,7 +497,13 @@ mod tests {
             three\\\
              change\
              """
-            "#
+            "#,
+            FormatOptions {
+                rules: Some(FormatRules {
+                    indent_multiline_strings: Some(true),
+                    ..Default::default()
+                }),
+            },
         ) -> Ok(
             r#"
             key = """two\\
@@ -466,7 +522,13 @@ mod tests {
             key = '''\
              unindented\
              '''
-            "#
+            "#,
+            FormatOptions {
+                rules: Some(FormatRules {
+                    indent_multiline_strings: Some(true),
+                    ..Default::default()
+                }),
+            },
         ) -> Ok(source)
     }
 
@@ -481,6 +543,7 @@ mod tests {
             "#,
             FormatOptions {
                 rules: Some(FormatRules {
+                    indent_multiline_strings: Some(true),
                     indent_table_key_value_pairs: Some(true),
                     ..Default::default()
                 }),

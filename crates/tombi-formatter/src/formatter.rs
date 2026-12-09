@@ -439,7 +439,7 @@ impl<'a> Formatter<'a> {
     pub(crate) fn indent_multiline_strings(&self) -> bool {
         self.definitions
             .indent_multiline_strings
-            .unwrap_or(tombi_config::format::FormatRules::DEFAULT_INDENT_MULTILINE_STRINGS)
+            .unwrap_or_default()
     }
 
     pub(crate) fn write_string_continuation_indent(&mut self) -> std::fmt::Result {

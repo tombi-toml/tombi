@@ -282,7 +282,7 @@
             "boolean",
             "null"
           ],
-          "default": true
+          "default": false
         },
         "indent-style": {
           "title": "The style of indentation",

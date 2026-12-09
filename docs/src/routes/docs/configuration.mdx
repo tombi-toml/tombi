@@ -363,9 +363,9 @@ key5 = "value5"
 Indent multi-line basic strings.
 
 - Type: `Boolean`
-- Default: `true`
+- Default: `false`
 
-Tombi indents continuation lines one level deeper using `indent-style` and `indent-width`. For strings with LF line endings and no leading whitespace in the value, Tombi adds line-ending backslashes where needed and escapes newlines that belong to the value.
+When `true`, Tombi indents continuation lines one level deeper using `indent-style` and `indent-width`. For strings with LF line endings and no leading whitespace in the value, Tombi adds line-ending backslashes where needed and escapes newlines that belong to the value.
 
 ```toml
 # BEFORE
@@ -374,7 +374,7 @@ Hello, world!
 
 """
 
-# AFTER
+# AFTER (`indent-multiline-strings = true`)
 message = """\
   Hello, world!\n\
   \n\
@@ -385,7 +385,7 @@ Both forms read as `"Hello, world!\n\n"`.
 
 When a string contains CRLF line endings or a line whose leading whitespace belongs to the value, Tombi indents only existing continuation lines.
 
-Set the rule to `false` to preserve the original spelling and indentation. Multi-line literal strings preserve their whitespace.
+By default, Tombi preserves the original spelling and indentation. Multi-line literal strings preserve their whitespace.
 
 ### format.rules.indent-style
 

@@ -5,6 +5,15 @@ pub(crate) enum SchemaTooltip {
     Composite(Box<CompositeSchemaTooltip>),
 }
 
+#[derive(Clone, Copy)]
+pub(crate) enum SchemaTooltipContext<'a> {
+    Completion,
+    Hover {
+        keys: Option<&'a str>,
+        string_value: Option<&'a str>,
+    },
+}
+
 impl SchemaTooltip {
     pub(crate) fn composite(contents: Vec<SchemaTooltip>) -> Option<Self> {
         let mut flattened = Vec::with_capacity(contents.len());
@@ -31,9 +40,9 @@ impl SchemaTooltip {
         }
     }
 
-    pub(crate) fn render(&self, keys: Option<&str>) -> String {
+    pub(crate) fn render(&self, context: SchemaTooltipContext<'_>) -> String {
         let mut output = String::new();
-        self.write_markdown(&mut output, keys)
+        self.write_markdown(&mut output, context)
             .expect("writing Markdown to a String cannot fail");
         output
     }
@@ -72,37 +81,29 @@ impl SchemaTooltip {
                 left.push_str(&right);
                 Self::Markdown(left)
             }
-            (Self::Content(content), Self::Markdown(markdown)) => {
-                Self::Content(content).with_markdown(markdown)
-            }
-            (Self::Markdown(markdown), Self::Content(content)) => {
-                Self::Content(content).with_markdown(markdown)
+            (Self::Content(mut content), Self::Markdown(markdown))
+            | (Self::Markdown(markdown), Self::Content(mut content)) => {
+                content.description = merge_text(content.description, Some(markdown));
+                Self::Content(content)
             }
         }
     }
 
-    fn with_markdown(self, markdown: String) -> Self {
-        match self {
-            Self::Content(content) => {
-                let mut common_markdown = String::new();
-                content
-                    .write_markdown(&mut common_markdown, None)
-                    .expect("writing Markdown to a String cannot fail");
-                common_markdown.push_str(&markdown);
-                Self::Markdown(common_markdown)
-            }
-            content => content,
-        }
-    }
-
-    fn write_markdown(&self, output: &mut String, keys: Option<&str>) -> std::fmt::Result {
+    fn write_markdown(
+        &self,
+        output: &mut String,
+        context: SchemaTooltipContext<'_>,
+    ) -> std::fmt::Result {
         use std::fmt::Write;
 
         match self {
-            Self::Content(content) => content.write_markdown(output, keys),
+            Self::Content(content) => content.write_markdown(output, context),
             Self::Markdown(markdown) => {
-                if let Some(keys) = keys {
-                    writeln!(output, "Keys: `{keys}`\n")?;
+                if let SchemaTooltipContext::Hover {
+                    keys: Some(keys), ..
+                } = context
+                {
+                    writeln!(output, "Keys: {}\n", inline_code(keys))?;
                 }
                 output.push_str(markdown);
                 if !markdown.ends_with('\n') {
@@ -123,7 +124,7 @@ impl SchemaTooltip {
                         }
                         writeln!(output, "---\n")?;
                     }
-                    content.write_markdown(output, keys)?;
+                    content.write_markdown(output, context)?;
                 }
                 Ok(())
             }
@@ -133,7 +134,7 @@ impl SchemaTooltip {
 
 impl std::fmt::Display for SchemaTooltip {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(&self.render(None))
+        f.write_str(&self.render(SchemaTooltipContext::Completion))
     }
 }
 
@@ -162,7 +163,11 @@ impl SchemaTooltipContent {
         }
     }
 
-    fn write_markdown(&self, output: &mut String, keys: Option<&str>) -> std::fmt::Result {
+    fn write_markdown(
+        &self,
+        output: &mut String,
+        context: SchemaTooltipContext<'_>,
+    ) -> std::fmt::Result {
         use std::fmt::Write;
 
         if let Some(title) = &self.title {
@@ -171,10 +176,25 @@ impl SchemaTooltipContent {
         if let Some(description) = &self.description {
             writeln!(output, "{description}\n")?;
         }
-        if let Some(keys) = keys {
-            writeln!(output, "Keys: `{keys}`\n")?;
+        match context {
+            SchemaTooltipContext::Completion => {
+                writeln!(output, "Value: `{}`\n", self.value_type)?;
+            }
+            SchemaTooltipContext::Hover { keys, string_value } => {
+                if let Some(keys) = keys {
+                    writeln!(output, "Keys: {}\n", inline_code(keys))?;
+                }
+                writeln!(output, "Type: `{}`\n", self.value_type)?;
+                if let Some(value) = string_value {
+                    if value.contains(['\r', '\n']) {
+                        let fence = "`".repeat(longest_backtick_run(value).max(2) + 1);
+                        writeln!(output, "Value:\n\n{fence}\n{value}\n{fence}\n")?;
+                    } else {
+                        writeln!(output, "Value: {}\n", inline_code(value))?;
+                    }
+                }
+            }
         }
-        writeln!(output, "Value: `{}`\n", self.value_type)?;
         if let Some(constraints) = &self.constraints {
             output.push_str(constraints);
             if !constraints.ends_with('\n') {
@@ -197,5 +217,56 @@ fn merge_text(primary: Option<String>, secondary: Option<String>) -> Option<Stri
         )),
         (Some(primary), _) => Some(primary),
         (None, secondary) => secondary,
+    }
+}
+
+fn longest_backtick_run(value: &str) -> usize {
+    value.split(|ch| ch != '`').map(str::len).max().unwrap_or(0)
+}
+
+fn inline_code(value: &str) -> String {
+    if value.is_empty() {
+        return "<code></code>".to_owned();
+    }
+    let delimiter = "`".repeat(longest_backtick_run(value) + 1);
+    if value.starts_with('`')
+        || value.ends_with('`')
+        || (value.starts_with(' ') && value.ends_with(' ') && value.chars().any(|ch| ch != ' '))
+    {
+        format!("{delimiter} {value} {delimiter}")
+    } else {
+        format!("{delimiter}{value}{delimiter}")
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use rstest::rstest;
+
+    use super::*;
+
+    #[rstest]
+    #[case(
+        SchemaTooltipContext::Completion,
+        "More details\n\nValue: `String`\n\n"
+    )]
+    #[case(
+        SchemaTooltipContext::Hover { keys: Some("name"), string_value: Some("Tombi") },
+        "More details\n\nKeys: `name`\n\nType: `String`\n\nValue: `Tombi`\n\n"
+    )]
+    fn combined_markdown_uses_rendering_context(
+        #[case] context: SchemaTooltipContext<'_>,
+        #[case] expected: &str,
+    ) {
+        let tooltip = SchemaTooltip::Content(SchemaTooltipContent {
+            title: None,
+            description: None,
+            value_type: "String".into(),
+            constraints: None,
+            schema: None,
+        })
+        .combine(SchemaTooltip::Markdown("More details".into()));
+
+        assert_eq!(tooltip.render(context), expected);
     }
 }
