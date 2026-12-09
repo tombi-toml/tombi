@@ -99,10 +99,14 @@ fn write_multiline_basic_string(f: &mut crate::Formatter, text: &str) -> std::fm
         return f.write_str(text);
     }
 
-    // Keep CRLF tokens unchanged apart from their existing continuations.
-    let rewrite_newlines = !text.contains("\r\n");
-    let mut continuation = false;
-    for (index, line) in text.split_inclusive('\n').enumerate() {
+    struct Line<'a> {
+        content: &'a str,
+        ending: &'a str,
+        continued: bool,
+        continues: bool,
+    }
+
+    let lines = text.split_inclusive('\n').scan(false, |continued, line| {
         let (content, ending) = if let Some(content) = line.strip_suffix("\r\n") {
             (content, "\r\n")
         } else if let Some(content) = line.strip_suffix('\n') {
@@ -110,40 +114,47 @@ fn write_multiline_basic_string(f: &mut crate::Formatter, text: &str) -> std::fm
         } else {
             (line, "")
         };
-        let trimmed = content.trim_start_matches([' ', '\t']);
-        let ignored_blank_line = continuation && trimmed.is_empty();
-        // Determine continuation from the original text, before adding escapes.
-        let before_whitespace = content.trim_end_matches([' ', '\t']);
-        let backslashes = before_whitespace
+        let content = if *continued {
+            content.trim_start_matches([' ', '\t'])
+        } else {
+            content
+        };
+        let backslashes = content
+            .trim_end_matches([' ', '\t'])
             .bytes()
             .rev()
             .take_while(|&byte| byte == b'\\')
             .count();
-        let escapes_newline = backslashes % 2 == 1;
+        let continues =
+            !ending.is_empty() && ((*continued && content.is_empty()) || backslashes % 2 == 1);
+        let line = Line {
+            content,
+            ending,
+            continued: *continued,
+            continues,
+        };
+        *continued = continues;
+        Some(line)
+    });
 
-        if continuation {
-            if !ignored_blank_line {
-                f.write_string_continuation_indent()?;
-                f.write_str(trimmed)?;
-            }
-        } else if rewrite_newlines && index > 0 {
+    let rewrite_newlines = !text.contains("\r\n")
+        && !lines
+            .clone()
+            .skip(1)
+            .any(|line| !line.continued && line.content.starts_with(char::is_whitespace));
+
+    for (index, line) in lines.enumerate() {
+        let Line {
+            content,
+            ending,
+            continued,
+            continues,
+        } = line;
+        if (continued && !content.is_empty()) || (!continued && rewrite_newlines && index > 0) {
             f.write_string_continuation_indent()?;
-            // Escape the first value-bearing whitespace character so the new
-            // continuation cannot consume it or the rest of the original prefix.
-            if let Some(first) = content.chars().next().filter(|c| c.is_whitespace()) {
-                match first {
-                    ' ' => f.write_str("\\u0020")?,
-                    '\t' => f.write_str("\\t")?,
-                    _ => write!(f, "\\u{:04X}", u32::from(first))?,
-                }
-                f.write_str(&content[first.len_utf8()..])?;
-            } else {
-                f.write_str(content)?;
-            }
-        } else {
-            f.write_str(content)?;
         }
-        if rewrite_newlines && !ending.is_empty() && !escapes_newline && !ignored_blank_line {
+        f.write_str(content)?;
+        if rewrite_newlines && !ending.is_empty() && !continues {
             // TOML discards exactly the initial newline after the opening quotes.
             if index != 0 || content != "\"\"\"" {
                 f.write_str("\\n")?;
@@ -151,9 +162,6 @@ fn write_multiline_basic_string(f: &mut crate::Formatter, text: &str) -> std::fm
             f.write_char('\\')?;
         }
         f.write_str(ending)?;
-
-        // Blank lines remain in the same continuation whitespace region.
-        continuation = !ending.is_empty() && (ignored_blank_line || escapes_newline);
     }
     Ok(())
 }
@@ -322,12 +330,12 @@ mod tests {
             "#
         ) -> Ok(
             r#"
-            key = """\
-              \u0020 first\n\
-              \u0020x\
-              y\n\
-              \u0020z\n\
-              \u0020 """
+            key = """
+              first
+             x\
+              y
+             z
+              """
             "#
         )
     }
@@ -357,6 +365,17 @@ mod tests {
 
     test_format! {
         #[tokio::test]
+        async fn multiline_basic_preserves_existing_indentation(
+            r#"
+            key3 = """
+              multi line basic string
+            """
+            "#
+        ) -> Ok(source)
+    }
+
+    test_format! {
+        #[tokio::test]
         async fn multiline_basic_ordinary_whitespace(
             &r#"
             key = """
@@ -366,16 +385,7 @@ mod tests {
             \tsecond
              """
             "#.replace(r"\t", "\t").replace(r"\s", " ")
-        ) -> Ok(
-            r#"
-            key = """\
-              \n\
-              \u0020	first  \n\
-              \n\
-              \tsecond\n\
-              \u0020"""
-            "#
-        )
+        ) -> Ok(source)
     }
 
     test_format! {
@@ -400,13 +410,7 @@ mod tests {
               value
             """
             "#
-        ) -> Ok(
-            r#"
-            key = """\
-              \u00A0 value\n\
-              """
-            "#
-        )
+        ) -> Ok(source)
     }
 
     test_format! {
@@ -446,9 +450,9 @@ mod tests {
             "#
         ) -> Ok(
             r#"
-            key = """two\\\n\
-              \u0020preserve\n\
-              three\\\
+            key = """two\\
+             preserve
+            three\\\
               change\
               """
             "#
