@@ -106,9 +106,9 @@ pub struct FormatRules {
     /// # Multi-line string indentation
     ///
     /// Indent multi-line basic strings using the configured indentation style
-    /// and width. For strings with LF line endings, the formatter adds line
-    /// continuations and escapes whitespace that is part of the string value.
-    /// In strings containing CRLF, it indents existing continuation lines.
+    /// and width. The formatter adds line continuations to LF strings that
+    /// have no value-bearing leading whitespace. For other strings, it
+    /// indents existing continuation lines.
     ///
     /// ```toml
     /// # BEFORE
