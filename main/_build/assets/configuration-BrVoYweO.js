@@ -49,6 +49,7 @@ It also supports `,e(n.code,{children:"[tool.tombi]"})," in ",e(n.code,{children
 `,e(n.li,{get children(){return e(n.a,{href:"#format-rules-comment-style",children:"format.rules.comment-style"})}}),`
 `,e(n.li,{get children(){return e(n.a,{href:"#format-rules-date-time-delimiter",children:"format.rules.date-time-delimiter"})}}),`
 `,e(n.li,{get children(){return e(n.a,{href:"#format-rules-group-blank-lines-limit",children:"format.rules.group-blank-lines-limit"})}}),`
+`,e(n.li,{get children(){return e(n.a,{href:"#format-rules-indent-multiline-strings",children:"format.rules.indent-multiline-strings"})}}),`
 `,e(n.li,{get children(){return e(n.a,{href:"#format-rules-indent-style",children:"format.rules.indent-style"})}}),`
 `,e(n.li,{get children(){return e(n.a,{href:"#format-rules-indent-sub-tables",children:"format.rules.indent-sub-tables"})}}),`
 `,e(n.li,{get children(){return e(n.a,{href:"#format-rules-indent-table-key-value-pairs",children:"format.rules.indent-table-key-value-pairs"})}}),`
@@ -351,6 +352,7 @@ array-comma-space-width = 1
 comment-style = "normalize"
 date-time-delimiter = "T"
 group-blank-lines-limit = 1
+indent-multiline-strings = true
 indent-style = "space"
 indent-sub-tables = false
 indent-table-key-value-pairs = false
@@ -445,6 +447,7 @@ format = {
     array-comma-space-width = 1,
     date-time-delimiter = "space",
     group-blank-lines-limit = 1,
+    indent-multiline-strings = false,
     indent-style = "tab",
     indent-sub-tables = true,
     indent-table-key-value-pairs = true,
@@ -672,6 +675,19 @@ key4 = "value4"
 
 
 key5 = "value5"`,language:"toml"}),`
+`,e(n.h3,{id:"format-rules-indent-multiline-strings",className:"group relative heading-with-anchor",children:"format.rules.indent-multiline-strings"}),`
+`,e(n.p,{children:"Indent continuation lines in multi-line basic strings."}),`
+`,e(n.ul,{get children(){return[`
+`,e(n.li,{get children(){return["Type: ",e(n.code,{children:"Boolean"})]}}),`
+`,e(n.li,{get children(){return["Default: ",e(n.code,{children:"true"})]}}),`
+`]}}),`
+`,e(n.p,{get children(){return["After an unescaped line-ending backslash, Tombi indents the continued line one level deeper using ",e(n.code,{children:"indent-style"})," and ",e(n.code,{children:"indent-width"}),". This also aligns a closing delimiter on its own continuation line with the continued text. TOML ignores this indentation when reading the string."]}}),`
+`,e(r,{code:`message = """\\
+  Hello, \\
+  world!\\
+  """`,language:"toml"}),`
+`,e(n.p,{get children(){return["This example reads as ",e(n.code,{children:'"Hello, world!"'}),". To include a newline in the value, write ",e(n.code,{children:"\\n"})," before the line-ending backslash."]}}),`
+`,e(n.p,{get children(){return["Set the rule to ",e(n.code,{children:"false"})," to preserve the original continuation indentation. Ordinary line breaks and multi-line literal strings preserve their whitespace."]}}),`
 `,e(n.h3,{id:"format-rules-indent-style",className:"group relative heading-with-anchor",children:"format.rules.indent-style"}),`
 `,e(n.p,{children:"The style of indentation"}),`
 `,e(n.p,{children:"Whether to use spaces or tabs for indentation."}),`
