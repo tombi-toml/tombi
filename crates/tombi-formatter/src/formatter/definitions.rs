@@ -14,6 +14,7 @@ pub struct FormatDefinitions {
     pub group_blank_lines_limit: u8,
     pub table_blank_lines: u8,
     pub indent_style: IndentStyle,
+    pub indent_multiline_strings: Option<bool>,
     pub indent_sub_tables: bool,
     pub indent_table_key_values: bool,
     pub indent_width: u8,
@@ -56,6 +57,10 @@ impl FormatDefinitions {
                 .and_then(|rules| rules.table_blank_lines)
                 .unwrap_or_default()
                 .value(),
+            indent_multiline_strings: options
+                .rules
+                .as_ref()
+                .and_then(|rules| rules.indent_multiline_strings),
             indent_style: options
                 .rules
                 .as_ref()

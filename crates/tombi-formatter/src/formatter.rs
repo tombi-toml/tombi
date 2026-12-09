@@ -418,7 +418,9 @@ impl<'a> Formatter<'a> {
     #[inline]
     fn indent(&self, depth: u8) -> String {
         match self.definitions.indent_style {
-            IndentStyle::Space => " ".repeat((self.definitions.indent_width * depth) as usize),
+            IndentStyle::Space => {
+                " ".repeat(usize::from(self.definitions.indent_width) * usize::from(depth))
+            }
             IndentStyle::Tab => "\t".repeat(depth as usize),
         }
     }
@@ -432,6 +434,16 @@ impl<'a> Formatter<'a> {
         } else {
             write!(self, "{}", self.indent(self.indent_depth))
         }
+    }
+
+    pub(crate) fn indent_multiline_strings(&self) -> bool {
+        self.definitions
+            .indent_multiline_strings
+            .unwrap_or(tombi_config::format::FormatRules::DEFAULT_INDENT_MULTILINE_STRINGS)
+    }
+
+    pub(crate) fn write_string_continuation_indent(&mut self) -> std::fmt::Result {
+        self.write_str(&self.indent(self.indent_depth.saturating_add(1)))
     }
 
     #[inline]

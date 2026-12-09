@@ -275,6 +275,15 @@
           ],
           "default": 1
         },
+        "indent-multiline-strings": {
+          "title": "Multi-line string indentation",
+          "description": "In multi-line basic strings, lines continued by an unescaped line-ending\nbackslash follow the configured indentation style and width.\n\n```toml\n# BEFORE\nmessage = \"\"\"\\\nHello, \\\n  world!\\\n\"\"\"\n\n# AFTER (`indent-multiline-strings = true`)\nmessage = \"\"\"\\\n  Hello, \\\n  world!\\\n  \"\"\"\n```",
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "default": true
+        },
         "indent-style": {
           "title": "The style of indentation",
           "description": "Whether to use spaces or tabs for indentation.\n\n- `space`: Use spaces for indentation.\n- `tab`: Use tabs for indentation.",

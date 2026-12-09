@@ -51,6 +51,7 @@ Therefore, it is recommended to place `tombi.toml` only at the root of your proj
     - [format.rules.comment-style](#format-rules-comment-style)
     - [format.rules.date-time-delimiter](#format-rules-date-time-delimiter)
     - [format.rules.group-blank-lines-limit](#format-rules-group-blank-lines-limit)
+    - [format.rules.indent-multiline-strings](#format-rules-indent-multiline-strings)
     - [format.rules.indent-style](#format-rules-indent-style)
     - [format.rules.indent-sub-tables](#format-rules-indent-sub-tables)
     - [format.rules.indent-table-key-value-pairs](#format-rules-indent-table-key-value-pairs)
@@ -356,6 +357,26 @@ key4 = "value4"
 
 key5 = "value5"
 ```
+
+### format.rules.indent-multiline-strings
+
+Indent continuation lines in multi-line basic strings.
+
+- Type: `Boolean`
+- Default: `true`
+
+After an unescaped line-ending backslash, Tombi indents the continued line one level deeper using `indent-style` and `indent-width`. This also aligns a closing delimiter on its own continuation line with the continued text. TOML ignores this indentation when reading the string.
+
+```toml
+message = """\
+  Hello, \
+  world!\
+  """
+```
+
+This example reads as `"Hello, world!"`. To include a newline in the value, write `\n` before the line-ending backslash.
+
+Set the rule to `false` to preserve the original continuation indentation. Ordinary line breaks and multi-line literal strings preserve their whitespace.
 
 ### format.rules.indent-style
 
