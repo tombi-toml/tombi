@@ -306,7 +306,9 @@ impl GetHoverContent for tombi_document_tree_syntax::String<'_> {
                     string_value: None,
                 }))
             };
-            if let Some(HoverContent::Value(content)) = &mut hover_content {
+            if self.value_differs_from_source()
+                && let Some(HoverContent::Value(content)) = &mut hover_content
+            {
                 content.string_value = Some(self.value().to_owned());
             }
             hover_content
