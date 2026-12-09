@@ -676,18 +676,26 @@ key4 = "value4"
 
 key5 = "value5"`,language:"toml"}),`
 `,e(n.h3,{id:"format-rules-indent-multiline-strings",className:"group relative heading-with-anchor",children:"format.rules.indent-multiline-strings"}),`
-`,e(n.p,{children:"Indent continuation lines in multi-line basic strings."}),`
+`,e(n.p,{children:"Indent multi-line basic strings."}),`
 `,e(n.ul,{get children(){return[`
 `,e(n.li,{get children(){return["Type: ",e(n.code,{children:"Boolean"})]}}),`
 `,e(n.li,{get children(){return["Default: ",e(n.code,{children:"true"})]}}),`
 `]}}),`
-`,e(n.p,{get children(){return["After an unescaped line-ending backslash, Tombi indents the continued line one level deeper using ",e(n.code,{children:"indent-style"})," and ",e(n.code,{children:"indent-width"}),". This also aligns a closing delimiter on its own continuation line with the continued text. TOML ignores this indentation when reading the string."]}}),`
-`,e(r,{code:`message = """\\
-  Hello, \\
-  world!\\
+`,e(n.p,{get children(){return["Tombi indents the body and any closing delimiter on its own line one level deeper using ",e(n.code,{children:"indent-style"})," and ",e(n.code,{children:"indent-width"}),". For strings with LF line endings, Tombi adds line-ending backslashes where needed and escapes newlines and leading whitespace that belong to the value."]}}),`
+`,e(r,{code:`# BEFORE
+message = """
+Hello, world!
+
+"""
+
+# AFTER
+message = """\\
+  Hello, world!\\n\\
+  \\n\\
   """`,language:"toml"}),`
-`,e(n.p,{get children(){return["This example reads as ",e(n.code,{children:'"Hello, world!"'}),". To include a newline in the value, write ",e(n.code,{children:"\\n"})," before the line-ending backslash."]}}),`
-`,e(n.p,{get children(){return["Set the rule to ",e(n.code,{children:"false"})," to preserve the original continuation indentation. Ordinary line breaks and multi-line literal strings preserve their whitespace."]}}),`
+`,e(n.p,{get children(){return["Both forms read as ",e(n.code,{children:'"Hello, world!\\n\\n"'}),"."]}}),`
+`,e(n.p,{children:"In strings containing CRLF line endings, Tombi indents existing continuation lines. This preserves literal CRLF line breaks for parsers that retain them."}),`
+`,e(n.p,{get children(){return["Set the rule to ",e(n.code,{children:"false"})," to preserve the original spelling and indentation. Multi-line literal strings preserve their whitespace."]}}),`
 `,e(n.h3,{id:"format-rules-indent-style",className:"group relative heading-with-anchor",children:"format.rules.indent-style"}),`
 `,e(n.p,{children:"The style of indentation"}),`
 `,e(n.p,{children:"Whether to use spaces or tabs for indentation."}),`
