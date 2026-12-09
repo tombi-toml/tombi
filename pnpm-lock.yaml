@@ -196,6 +196,9 @@ importers:
       '@tombi-toml/cli-linux-x64-musl':
         specifier: 0.0.0-dev
         version: 0.0.0-dev
+      '@tombi-toml/cli-sunos-x64':
+        specifier: 0.0.0-dev
+        version: link:../cli-sunos-x64
       '@tombi-toml/cli-win32-arm64':
         specifier: 0.0.0-dev
         version: 0.0.0-dev
