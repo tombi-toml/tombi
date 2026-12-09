@@ -681,7 +681,7 @@ key5 = "value5"`,language:"toml"}),`
 `,e(n.li,{get children(){return["Type: ",e(n.code,{children:"Boolean"})]}}),`
 `,e(n.li,{get children(){return["Default: ",e(n.code,{children:"true"})]}}),`
 `]}}),`
-`,e(n.p,{get children(){return["Tombi indents the body and any closing delimiter on its own line one level deeper using ",e(n.code,{children:"indent-style"})," and ",e(n.code,{children:"indent-width"}),". For strings with LF line endings, Tombi adds line-ending backslashes where needed and escapes newlines and leading whitespace that belong to the value."]}}),`
+`,e(n.p,{get children(){return["Tombi indents continuation lines one level deeper using ",e(n.code,{children:"indent-style"})," and ",e(n.code,{children:"indent-width"}),". For strings with LF line endings and no leading whitespace in the value, Tombi adds line-ending backslashes where needed and escapes newlines that belong to the value."]}}),`
 `,e(r,{code:`# BEFORE
 message = """
 Hello, world!
@@ -694,7 +694,7 @@ message = """\\
   \\n\\
   """`,language:"toml"}),`
 `,e(n.p,{get children(){return["Both forms read as ",e(n.code,{children:'"Hello, world!\\n\\n"'}),"."]}}),`
-`,e(n.p,{children:"In strings containing CRLF line endings, Tombi indents existing continuation lines. This preserves literal CRLF line breaks for parsers that retain them."}),`
+`,e(n.p,{children:"When a string contains CRLF line endings or a line whose leading whitespace belongs to the value, Tombi indents only existing continuation lines."}),`
 `,e(n.p,{get children(){return["Set the rule to ",e(n.code,{children:"false"})," to preserve the original spelling and indentation. Multi-line literal strings preserve their whitespace."]}}),`
 `,e(n.h3,{id:"format-rules-indent-style",className:"group relative heading-with-anchor",children:"format.rules.indent-style"}),`
 `,e(n.p,{children:"The style of indentation"}),`
