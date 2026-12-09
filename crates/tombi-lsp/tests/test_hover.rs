@@ -469,7 +469,23 @@ mod hover_keys_value {
                 SchemaPath(tombi_schema_path()),
             ) -> Ok({
                 "Keys": "toml-version",
-                "Value": "String?"
+                "Value": "String?",
+                "String Value": None
+            });
+        );
+
+        test_hover_keys_value!(
+            #[tokio::test]
+            async fn tombi_comment_directive_toml_version_shows_decoded_value(
+                r#"
+                #:tombi toml-version = "█v\u0031.0.0"
+                "#,
+                SchemaPath(tombi_schema_path()),
+            ) -> Ok({
+                "Keys": "toml-version",
+                "Value": "String?",
+                "Hover Contains": ["Value: `v1.0.0`"],
+                "String Value": Some("v1.0.0")
             });
         );
 

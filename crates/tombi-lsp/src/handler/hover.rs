@@ -1,6 +1,6 @@
 use itertools::{Either, Itertools};
 use tombi_ast_syntax::{AstNode, DanglingCommentGroupOr};
-use tombi_document_tree_syntax::{IntoDocumentTreeAndErrors, Value, dig_accessors};
+use tombi_document_tree_syntax::IntoDocumentTreeAndErrors;
 use tombi_extension::{HoverMetadata, HoverTextChange};
 use tombi_schema_store::SchemaContext;
 use tombi_text::IntoLsp;
@@ -105,17 +105,17 @@ pub async fn handle_hover(
         strict,
     );
 
-    let mut hover_content = get_hover_content(document_tree, offset, &keys, &schema_context).await;
+    let mut hover_content = get_hover_content(
+        document_tree,
+        document_source.text(),
+        offset,
+        &keys,
+        &schema_context,
+    )
+    .await;
 
     if let Some(HoverContent::Value(hover_value_content)) = &mut hover_content {
         hover_value_content.span = span;
-
-        if let Some((_, Value::String(string))) =
-            dig_accessors(document_tree, hover_value_content.accessors.as_ref())
-            && string.value() != &document_source.text()[string.unquoted_span()]
-        {
-            hover_value_content.string_value = Some(string.value().to_owned());
-        }
 
         let accessors = tombi_document_tree_syntax::get_accessors(document_tree, &keys, offset);
         let offline = schema_store.offline();
