@@ -514,9 +514,8 @@ pub(super) async fn schema_tooltip_content(
 
 /// Documentation for a key candidate resolved out of the property schema `parent`.
 ///
-/// Like hover, `Value:` is the property's type (not the candidate's), marked nullable
-/// when the key is optional, and a composite `parent`'s `default` applies to a candidate
-/// that defines none.
+/// `Value:` shows the property's type, marked nullable when the key is optional.
+/// A composite `parent`'s `default` applies to candidates without a default.
 pub(super) async fn key_documentation(
     parent: &SchemaView,
     candidate: &SchemaView,

@@ -171,6 +171,7 @@ where
                 )),
                 span: None,
                 schema_tooltip: None,
+                string_value: None,
             })
         });
 
@@ -264,6 +265,7 @@ impl GetHoverContent for tombi_schema_store::OneOfSchema {
                         schema_document_uri: super::current_schema_link_uri(Some(current_schema)),
                         span: None,
                         schema_tooltip: None,
+                        string_value: None,
                     });
 
             if let Some(default) = default {

@@ -126,6 +126,7 @@ impl GetHoverContent for tombi_document_tree_syntax::Integer {
                     schema_document_uri: None,
                     span: Some(self.span()),
                     schema_tooltip: None,
+                    string_value: None,
                 }))
             }
         }
@@ -165,6 +166,7 @@ impl GetHoverContent for IntegerSchema {
                 schema_document_uri: super::super::current_schema_link_uri(current_schema),
                 span: None,
                 schema_tooltip: None,
+                string_value: None,
             }))
         }
         .boxed()

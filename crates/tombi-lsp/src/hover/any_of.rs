@@ -153,6 +153,7 @@ where
             )),
             span: None,
             schema_tooltip: None,
+            string_value: None,
         });
         super::inherit_matching_nullable_type(&value_type, &mut hover_value_content.value_type);
         hover_value_content
@@ -237,6 +238,7 @@ impl GetHoverContent for tombi_schema_store::AnyOfSchema {
                         schema_document_uri: super::current_schema_link_uri(Some(current_schema)),
                         span: None,
                         schema_tooltip: None,
+                        string_value: None,
                     });
 
             if let Some(default) = default {

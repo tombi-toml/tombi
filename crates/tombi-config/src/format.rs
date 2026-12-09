@@ -123,10 +123,7 @@ pub struct FormatRules {
     ///   \n\
     ///   """
     /// ```
-    #[cfg_attr(
-        feature = "jsonschema",
-        schemars(extend("default" = FormatRules::DEFAULT_INDENT_MULTILINE_STRINGS))
-    )]
+    #[cfg_attr(feature = "jsonschema", schemars(default = "bool::default"))]
     pub indent_multiline_strings: Option<bool>,
 
     /// # The style of indentation
@@ -329,8 +326,6 @@ pub struct FormatRules {
 }
 
 impl FormatRules {
-    pub const DEFAULT_INDENT_MULTILINE_STRINGS: bool = true;
-
     pub fn merge(self, override_rules: &Self) -> Self {
         Self {
             array_bracket_space_width: override_rules

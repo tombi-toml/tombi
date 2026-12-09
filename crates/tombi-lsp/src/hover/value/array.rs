@@ -238,6 +238,7 @@ impl GetHoverContent for tombi_document_tree_syntax::Array<'_> {
                             schema_document_uri: None,
                             span: Some(self.span()),
                             schema_tooltip: None,
+                            string_value: None,
                         }));
                     }
                     _ => {}
@@ -268,6 +269,7 @@ impl GetHoverContent for tombi_document_tree_syntax::Array<'_> {
                 schema_document_uri: None,
                 span: Some(self.span()),
                 schema_tooltip: None,
+                string_value: None,
             }))
         }
         .boxed()
@@ -325,6 +327,7 @@ impl GetHoverContent for ArraySchema {
                 schema_document_uri: super::super::current_schema_link_uri(current_schema),
                 span: None,
                 schema_tooltip: None,
+                string_value: None,
             }))
         }
         .boxed()

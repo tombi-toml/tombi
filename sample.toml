@@ -11,10 +11,10 @@
 key1 = 1  # key value1 trailing comment
 # key value2 leading comment1
 key2 = "2"
-key3 = """\
-  multi line basic string\n\
-  \n\
-  """
+key3 = """
+multi line basic string
+
+"""
 key4 = '''
 multi line literal string
 '''
