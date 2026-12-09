@@ -103,6 +103,30 @@ pub struct FormatRules {
     #[cfg_attr(feature = "jsonschema", schemars(default = "BlankLinesLimit::default"))]
     pub group_blank_lines_limit: Option<BlankLinesLimit>,
 
+    /// # Multi-line string indentation
+    ///
+    /// In multi-line basic strings, lines continued by an unescaped line-ending
+    /// backslash follow the configured indentation style and width.
+    ///
+    /// ```toml
+    /// # BEFORE
+    /// message = """\
+    /// Hello, \
+    ///   world!\
+    /// """
+    ///
+    /// # AFTER (`indent-multiline-strings = true`)
+    /// message = """\
+    ///   Hello, \
+    ///   world!\
+    ///   """
+    /// ```
+    #[cfg_attr(
+        feature = "jsonschema",
+        schemars(extend("default" = FormatRules::DEFAULT_INDENT_MULTILINE_STRINGS))
+    )]
+    pub indent_multiline_strings: Option<bool>,
+
     /// # The style of indentation
     ///
     /// Whether to use spaces or tabs for indentation.
@@ -303,6 +327,8 @@ pub struct FormatRules {
 }
 
 impl FormatRules {
+    pub const DEFAULT_INDENT_MULTILINE_STRINGS: bool = true;
+
     pub fn merge(self, override_rules: &Self) -> Self {
         Self {
             array_bracket_space_width: override_rules
@@ -318,6 +344,9 @@ impl FormatRules {
             group_blank_lines_limit: override_rules
                 .group_blank_lines_limit
                 .or(self.group_blank_lines_limit),
+            indent_multiline_strings: override_rules
+                .indent_multiline_strings
+                .or(self.indent_multiline_strings),
             indent_style: override_rules.indent_style.or(self.indent_style),
             indent_sub_tables: override_rules.indent_sub_tables.or(self.indent_sub_tables),
             indent_table_key_value_pairs: override_rules
