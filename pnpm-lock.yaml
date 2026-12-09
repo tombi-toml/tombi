@@ -67,7 +67,7 @@ importers:
         version: 0.15.4(solid-js@1.9.12)
       '@solidjs/start':
         specifier: 1.2.0
-        version: 1.2.0(solid-js@1.9.12)(supports-color@10.2.2)(vinxi@0.5.11(@azure/identity@4.14.0(supports-color@10.2.2))(@types/node@24.10.1)(db0@0.3.4)(debug@4.4.3(supports-color@10.2.2))(ioredis@5.10.1(supports-color@10.2.2))(jiti@2.6.1)(supports-color@10.2.2)(terser@5.46.1)(tsx@4.21.0))(vite@6.4.5(@types/node@24.10.1)(jiti@2.6.1)(terser@5.46.1)(tsx@4.21.0))
+        version: 1.2.0(solid-js@1.9.12)(supports-color@10.2.2)(vinxi@0.5.11(@azure/identity@4.14.0(supports-color@10.2.2))(@types/node@24.10.1)(db0@0.3.4)(debug@4.4.3(supports-color@10.2.2))(ioredis@5.10.1(supports-color@10.2.2))(jiti@2.6.1)(supports-color@10.2.2)(terser@5.51.4)(tsx@4.21.0))(vite@6.4.5(@types/node@24.10.1)(jiti@2.6.1)(terser@5.51.4)(tsx@4.21.0))
       '@vinxi/plugin-mdx':
         specifier: ^3.7.2
         version: 3.7.2(@mdx-js/mdx@3.1.1(supports-color@10.2.2))
@@ -100,10 +100,10 @@ importers:
         version: 1.9.12
       solid-mdx:
         specifier: ^0.0.7
-        version: 0.0.7(solid-js@1.9.12)(vite@6.4.5(@types/node@24.10.1)(jiti@2.6.1)(terser@5.46.1)(tsx@4.21.0))
+        version: 0.0.7(solid-js@1.9.12)(vite@6.4.5(@types/node@24.10.1)(jiti@2.6.1)(terser@5.51.4)(tsx@4.21.0))
       vinxi:
         specifier: 0.5.11
-        version: 0.5.11(@azure/identity@4.14.0(supports-color@10.2.2))(@types/node@24.10.1)(db0@0.3.4)(debug@4.4.3(supports-color@10.2.2))(ioredis@5.10.1(supports-color@10.2.2))(jiti@2.6.1)(supports-color@10.2.2)(terser@5.46.1)(tsx@4.21.0)
+        version: 0.5.11(@azure/identity@4.14.0(supports-color@10.2.2))(@types/node@24.10.1)(db0@0.3.4)(debug@4.4.3(supports-color@10.2.2))(ioredis@5.10.1(supports-color@10.2.2))(jiti@2.6.1)(supports-color@10.2.2)(terser@5.51.4)(tsx@4.21.0)
     devDependencies:
       '@types/jsdom':
         specifier: ^21.1.7
@@ -134,10 +134,10 @@ importers:
         version: 5.0.0
       unocss:
         specifier: 65.5.0
-        version: 65.5.0(postcss@8.5.23)(supports-color@10.2.2)(vite@6.4.5(@types/node@24.10.1)(jiti@2.6.1)(terser@5.46.1)(tsx@4.21.0))(vue@3.5.42(typescript@5.9.2))
+        version: 65.5.0(postcss@8.5.23)(supports-color@10.2.2)(vite@6.4.5(@types/node@24.10.1)(jiti@2.6.1)(terser@5.51.4)(tsx@4.21.0))(vue@3.5.42(typescript@5.9.2))
       vite:
         specifier: 6.4.5
-        version: 6.4.5(@types/node@24.10.1)(jiti@2.6.1)(terser@5.46.1)(tsx@4.21.0)
+        version: 6.4.5(@types/node@24.10.1)(jiti@2.6.1)(terser@5.51.4)(tsx@4.21.0)
 
   editors/vscode:
     dependencies:
@@ -174,7 +174,7 @@ importers:
         version: 0.10.11(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)
       vitest:
         specifier: ^4.1.12
-        version: 4.1.12(@types/node@24.10.1)(jsdom@26.1.0(supports-color@10.2.2))(vite@7.3.7(@types/node@24.10.1)(jiti@2.6.1)(terser@5.46.1)(tsx@4.21.0))
+        version: 4.1.12(@types/node@24.10.1)(jsdom@26.1.0(supports-color@10.2.2))(vite@7.3.7(@types/node@24.10.1)(jiti@2.6.1)(terser@5.51.4)(tsx@4.21.0))
 
   typescript/@tombi-toml/cli:
     optionalDependencies:
@@ -228,7 +228,7 @@ importers:
     devDependencies:
       '@napi-rs/cli':
         specifier: 3.10.5
-        version: 3.10.5(@emnapi/core@1.11.2)(@emnapi/runtime@1.11.2)(@types/node@24.10.1)(supports-color@10.2.2)
+        version: 3.10.5(@emnapi/core@1.9.2)(@emnapi/runtime@1.9.2)(@types/node@24.10.1)(supports-color@10.2.2)
 
   typescript/@tombi-toml/lib-darwin-arm64: {}
 
@@ -2717,8 +2717,8 @@ packages:
     resolution: {integrity: sha512-ixNtAJndqh173VQ4KodSdJEI6nuioBWI0V1ITNKhZZsO0pEMoDxz539T4FTTbSZ/xIOSuDnzxLVRqBVSvPNE2g==}
     engines: {node: '>=18.0'}
 
-  cross-spawn@7.0.6:
-    resolution: {integrity: sha512-uV2QOWP2nWzsy2aMp8aRibhi9dlzF5Hgh5SHaB9OiTGEyDTiJJyx0uy51QXdyWbtAHNua4XJzUKca3OzKUd3vA==}
+  cross-spawn@7.1.2:
+    resolution: {integrity: sha512-8BPK2r+sKWC8sDinRwLwrFMq2lXTBBwzYYEB9LiCznfMurOi4FOvQflq3XOLGG+HPdMSVpe+k/s96+AtDEOgPg==}
     engines: {node: '>= 8'}
 
   crossws@0.3.5:
@@ -4678,8 +4678,8 @@ packages:
     peerDependencies:
       solid-js: ^1.8
 
-  terser@5.46.1:
-    resolution: {integrity: sha512-vzCjQO/rgUuK9sf8VJZvjqiqiHFaZLnOiimmUuOKODxWL8mm/xua7viT7aqX7dgPY60otQjUotzFMmCB4VdmqQ==}
+  terser@5.51.4:
+    resolution: {integrity: sha512-VPi1CkDvCWLGUVIToctNBG+NdHbSXwOPjHJnQ3pdB0XknaldnI76wSkAFOGxV2ZdkzOP5d6gpQ5c58XvDghRvw==}
     engines: {node: '>=10'}
     hasBin: true
 
@@ -6028,7 +6028,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@napi-rs/cli@3.10.5(@emnapi/core@1.11.2)(@emnapi/runtime@1.11.2)(@types/node@24.10.1)(supports-color@10.2.2)':
+  '@napi-rs/cli@3.10.5(@emnapi/core@1.9.2)(@emnapi/runtime@1.9.2)(@types/node@24.10.1)(supports-color@10.2.2)':
     dependencies:
       '@inquirer/prompts': 8.7.2(@types/node@24.10.1)
       '@napi-rs/cross-toolchain': 1.0.3(supports-color@10.2.2)
@@ -6043,8 +6043,8 @@ snapshots:
       typanion: 3.14.0
       typescript: 6.0.3
     optionalDependencies:
-      '@emnapi/core': 1.11.2
-      '@emnapi/runtime': 1.11.2
+      '@emnapi/core': 1.9.2
+      '@emnapi/runtime': 1.9.2
     transitivePeerDependencies:
       - '@napi-rs/cross-toolchain-arm64-target-aarch64'
       - '@napi-rs/cross-toolchain-arm64-target-armv7'
@@ -6570,7 +6570,7 @@ snapshots:
     dependencies:
       serialize-javascript: 7.1.3
       smob: 1.6.1
-      terser: 5.46.1
+      terser: 5.51.4
     optionalDependencies:
       rollup: 4.62.1
 
@@ -6780,11 +6780,11 @@ snapshots:
     dependencies:
       solid-js: 1.9.12
 
-  '@solidjs/start@1.2.0(solid-js@1.9.12)(supports-color@10.2.2)(vinxi@0.5.11(@azure/identity@4.14.0(supports-color@10.2.2))(@types/node@24.10.1)(db0@0.3.4)(debug@4.4.3(supports-color@10.2.2))(ioredis@5.10.1(supports-color@10.2.2))(jiti@2.6.1)(supports-color@10.2.2)(terser@5.46.1)(tsx@4.21.0))(vite@6.4.5(@types/node@24.10.1)(jiti@2.6.1)(terser@5.46.1)(tsx@4.21.0))':
+  '@solidjs/start@1.2.0(solid-js@1.9.12)(supports-color@10.2.2)(vinxi@0.5.11(@azure/identity@4.14.0(supports-color@10.2.2))(@types/node@24.10.1)(db0@0.3.4)(debug@4.4.3(supports-color@10.2.2))(ioredis@5.10.1(supports-color@10.2.2))(jiti@2.6.1)(supports-color@10.2.2)(terser@5.51.4)(tsx@4.21.0))(vite@6.4.5(@types/node@24.10.1)(jiti@2.6.1)(terser@5.51.4)(tsx@4.21.0))':
     dependencies:
-      '@tanstack/server-functions-plugin': 1.121.21(supports-color@10.2.2)(vite@6.4.5(@types/node@24.10.1)(jiti@2.6.1)(terser@5.46.1)(tsx@4.21.0))
-      '@vinxi/plugin-directives': 0.5.1(vinxi@0.5.11(@azure/identity@4.14.0(supports-color@10.2.2))(@types/node@24.10.1)(db0@0.3.4)(debug@4.4.3(supports-color@10.2.2))(ioredis@5.10.1(supports-color@10.2.2))(jiti@2.6.1)(supports-color@10.2.2)(terser@5.46.1)(tsx@4.21.0))
-      '@vinxi/server-components': 0.5.1(vinxi@0.5.11(@azure/identity@4.14.0(supports-color@10.2.2))(@types/node@24.10.1)(db0@0.3.4)(debug@4.4.3(supports-color@10.2.2))(ioredis@5.10.1(supports-color@10.2.2))(jiti@2.6.1)(supports-color@10.2.2)(terser@5.46.1)(tsx@4.21.0))
+      '@tanstack/server-functions-plugin': 1.121.21(supports-color@10.2.2)(vite@6.4.5(@types/node@24.10.1)(jiti@2.6.1)(terser@5.51.4)(tsx@4.21.0))
+      '@vinxi/plugin-directives': 0.5.1(vinxi@0.5.11(@azure/identity@4.14.0(supports-color@10.2.2))(@types/node@24.10.1)(db0@0.3.4)(debug@4.4.3(supports-color@10.2.2))(ioredis@5.10.1(supports-color@10.2.2))(jiti@2.6.1)(supports-color@10.2.2)(terser@5.51.4)(tsx@4.21.0))
+      '@vinxi/server-components': 0.5.1(vinxi@0.5.11(@azure/identity@4.14.0(supports-color@10.2.2))(@types/node@24.10.1)(db0@0.3.4)(debug@4.4.3(supports-color@10.2.2))(ioredis@5.10.1(supports-color@10.2.2))(jiti@2.6.1)(supports-color@10.2.2)(terser@5.51.4)(tsx@4.21.0))
       cookie-es: 2.0.1
       defu: 6.1.7
       error-stack-parser: 2.1.4
@@ -6796,8 +6796,8 @@ snapshots:
       source-map-js: 1.2.2
       terracotta: 1.1.0(solid-js@1.9.12)
       tinyglobby: 0.2.16
-      vinxi: 0.5.11(@azure/identity@4.14.0(supports-color@10.2.2))(@types/node@24.10.1)(db0@0.3.4)(debug@4.4.3(supports-color@10.2.2))(ioredis@5.10.1(supports-color@10.2.2))(jiti@2.6.1)(supports-color@10.2.2)(terser@5.46.1)(tsx@4.21.0)
-      vite-plugin-solid: 2.11.12(solid-js@1.9.12)(supports-color@10.2.2)(vite@6.4.5(@types/node@24.10.1)(jiti@2.6.1)(terser@5.46.1)(tsx@4.21.0))
+      vinxi: 0.5.11(@azure/identity@4.14.0(supports-color@10.2.2))(@types/node@24.10.1)(db0@0.3.4)(debug@4.4.3(supports-color@10.2.2))(ioredis@5.10.1(supports-color@10.2.2))(jiti@2.6.1)(supports-color@10.2.2)(terser@5.51.4)(tsx@4.21.0)
+      vite-plugin-solid: 2.11.12(solid-js@1.9.12)(supports-color@10.2.2)(vite@6.4.5(@types/node@24.10.1)(jiti@2.6.1)(terser@5.51.4)(tsx@4.21.0))
     transitivePeerDependencies:
       - '@testing-library/jest-dom'
       - solid-js
@@ -6808,7 +6808,7 @@ snapshots:
 
   '@standard-schema/spec@1.1.0': {}
 
-  '@tanstack/directive-functions-plugin@1.121.21(supports-color@10.2.2)(vite@6.4.5(@types/node@24.10.1)(jiti@2.6.1)(terser@5.46.1)(tsx@4.21.0))':
+  '@tanstack/directive-functions-plugin@1.121.21(supports-color@10.2.2)(vite@6.4.5(@types/node@24.10.1)(jiti@2.6.1)(terser@5.51.4)(tsx@4.21.0))':
     dependencies:
       '@babel/code-frame': 7.26.2
       '@babel/core': 7.29.6(supports-color@10.2.2)
@@ -6817,7 +6817,7 @@ snapshots:
       '@tanstack/router-utils': 1.161.6(supports-color@10.2.2)
       babel-dead-code-elimination: 1.0.12(supports-color@10.2.2)
       tiny-invariant: 1.3.3
-      vite: 6.4.5(@types/node@24.10.1)(jiti@2.6.1)(terser@5.46.1)(tsx@4.21.0)
+      vite: 6.4.5(@types/node@24.10.1)(jiti@2.6.1)(terser@5.51.4)(tsx@4.21.0)
     transitivePeerDependencies:
       - supports-color
 
@@ -6835,7 +6835,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@tanstack/server-functions-plugin@1.121.21(supports-color@10.2.2)(vite@6.4.5(@types/node@24.10.1)(jiti@2.6.1)(terser@5.46.1)(tsx@4.21.0))':
+  '@tanstack/server-functions-plugin@1.121.21(supports-color@10.2.2)(vite@6.4.5(@types/node@24.10.1)(jiti@2.6.1)(terser@5.51.4)(tsx@4.21.0))':
     dependencies:
       '@babel/code-frame': 7.26.2
       '@babel/core': 7.29.6(supports-color@10.2.2)
@@ -6844,7 +6844,7 @@ snapshots:
       '@babel/template': 7.28.6
       '@babel/traverse': 7.29.0(supports-color@10.2.2)
       '@babel/types': 7.29.0
-      '@tanstack/directive-functions-plugin': 1.121.21(supports-color@10.2.2)(vite@6.4.5(@types/node@24.10.1)(jiti@2.6.1)(terser@5.46.1)(tsx@4.21.0))
+      '@tanstack/directive-functions-plugin': 1.121.21(supports-color@10.2.2)(vite@6.4.5(@types/node@24.10.1)(jiti@2.6.1)(terser@5.51.4)(tsx@4.21.0))
       babel-dead-code-elimination: 1.0.12(supports-color@10.2.2)
       tiny-invariant: 1.3.3
     transitivePeerDependencies:
@@ -7015,13 +7015,13 @@ snapshots:
 
   '@ungap/structured-clone@1.3.0': {}
 
-  '@unocss/astro@65.5.0(vite@6.4.5(@types/node@24.10.1)(jiti@2.6.1)(terser@5.46.1)(tsx@4.21.0))(vue@3.5.42(typescript@5.9.2))':
+  '@unocss/astro@65.5.0(vite@6.4.5(@types/node@24.10.1)(jiti@2.6.1)(terser@5.51.4)(tsx@4.21.0))(vue@3.5.42(typescript@5.9.2))':
     dependencies:
       '@unocss/core': 65.5.0
       '@unocss/reset': 65.5.0
-      '@unocss/vite': 65.5.0(vite@6.4.5(@types/node@24.10.1)(jiti@2.6.1)(terser@5.46.1)(tsx@4.21.0))(vue@3.5.42(typescript@5.9.2))
+      '@unocss/vite': 65.5.0(vite@6.4.5(@types/node@24.10.1)(jiti@2.6.1)(terser@5.51.4)(tsx@4.21.0))(vue@3.5.42(typescript@5.9.2))
     optionalDependencies:
-      vite: 6.4.5(@types/node@24.10.1)(jiti@2.6.1)(terser@5.46.1)(tsx@4.21.0)
+      vite: 6.4.5(@types/node@24.10.1)(jiti@2.6.1)(terser@5.51.4)(tsx@4.21.0)
     transitivePeerDependencies:
       - vue
 
@@ -7143,7 +7143,7 @@ snapshots:
     dependencies:
       '@unocss/core': 65.5.0
 
-  '@unocss/vite@65.5.0(vite@6.4.5(@types/node@24.10.1)(jiti@2.6.1)(terser@5.46.1)(tsx@4.21.0))(vue@3.5.42(typescript@5.9.2))':
+  '@unocss/vite@65.5.0(vite@6.4.5(@types/node@24.10.1)(jiti@2.6.1)(terser@5.51.4)(tsx@4.21.0))(vue@3.5.42(typescript@5.9.2))':
     dependencies:
       '@ampproject/remapping': 2.3.0
       '@unocss/config': 65.5.0
@@ -7153,7 +7153,7 @@ snapshots:
       magic-string: 0.30.21
       tinyglobby: 0.2.17
       unplugin-utils: 0.2.5
-      vite: 6.4.5(@types/node@24.10.1)(jiti@2.6.1)(terser@5.46.1)(tsx@4.21.0)
+      vite: 6.4.5(@types/node@24.10.1)(jiti@2.6.1)(terser@5.51.4)(tsx@4.21.0)
     transitivePeerDependencies:
       - vue
 
@@ -7196,7 +7196,7 @@ snapshots:
       untun: 0.1.3
       uqr: 0.1.3
 
-  '@vinxi/plugin-directives@0.5.1(vinxi@0.5.11(@azure/identity@4.14.0(supports-color@10.2.2))(@types/node@24.10.1)(db0@0.3.4)(debug@4.4.3(supports-color@10.2.2))(ioredis@5.10.1(supports-color@10.2.2))(jiti@2.6.1)(supports-color@10.2.2)(terser@5.46.1)(tsx@4.21.0))':
+  '@vinxi/plugin-directives@0.5.1(vinxi@0.5.11(@azure/identity@4.14.0(supports-color@10.2.2))(@types/node@24.10.1)(db0@0.3.4)(debug@4.4.3(supports-color@10.2.2))(ioredis@5.10.1(supports-color@10.2.2))(jiti@2.6.1)(supports-color@10.2.2)(terser@5.51.4)(tsx@4.21.0))':
     dependencies:
       '@babel/parser': 7.29.2
       acorn: 8.16.0
@@ -7207,7 +7207,7 @@ snapshots:
       magicast: 0.2.11
       recast: 0.23.11
       tslib: 2.8.1
-      vinxi: 0.5.11(@azure/identity@4.14.0(supports-color@10.2.2))(@types/node@24.10.1)(db0@0.3.4)(debug@4.4.3(supports-color@10.2.2))(ioredis@5.10.1(supports-color@10.2.2))(jiti@2.6.1)(supports-color@10.2.2)(terser@5.46.1)(tsx@4.21.0)
+      vinxi: 0.5.11(@azure/identity@4.14.0(supports-color@10.2.2))(@types/node@24.10.1)(db0@0.3.4)(debug@4.4.3(supports-color@10.2.2))(ioredis@5.10.1(supports-color@10.2.2))(jiti@2.6.1)(supports-color@10.2.2)(terser@5.51.4)(tsx@4.21.0)
 
   '@vinxi/plugin-mdx@3.7.2(@mdx-js/mdx@3.1.1(supports-color@10.2.2))':
     dependencies:
@@ -7218,16 +7218,16 @@ snapshots:
       unified: 9.2.2
       vfile: 5.3.7
 
-  '@vinxi/server-components@0.5.1(vinxi@0.5.11(@azure/identity@4.14.0(supports-color@10.2.2))(@types/node@24.10.1)(db0@0.3.4)(debug@4.4.3(supports-color@10.2.2))(ioredis@5.10.1(supports-color@10.2.2))(jiti@2.6.1)(supports-color@10.2.2)(terser@5.46.1)(tsx@4.21.0))':
+  '@vinxi/server-components@0.5.1(vinxi@0.5.11(@azure/identity@4.14.0(supports-color@10.2.2))(@types/node@24.10.1)(db0@0.3.4)(debug@4.4.3(supports-color@10.2.2))(ioredis@5.10.1(supports-color@10.2.2))(jiti@2.6.1)(supports-color@10.2.2)(terser@5.51.4)(tsx@4.21.0))':
     dependencies:
-      '@vinxi/plugin-directives': 0.5.1(vinxi@0.5.11(@azure/identity@4.14.0(supports-color@10.2.2))(@types/node@24.10.1)(db0@0.3.4)(debug@4.4.3(supports-color@10.2.2))(ioredis@5.10.1(supports-color@10.2.2))(jiti@2.6.1)(supports-color@10.2.2)(terser@5.46.1)(tsx@4.21.0))
+      '@vinxi/plugin-directives': 0.5.1(vinxi@0.5.11(@azure/identity@4.14.0(supports-color@10.2.2))(@types/node@24.10.1)(db0@0.3.4)(debug@4.4.3(supports-color@10.2.2))(ioredis@5.10.1(supports-color@10.2.2))(jiti@2.6.1)(supports-color@10.2.2)(terser@5.51.4)(tsx@4.21.0))
       acorn: 8.16.0
       acorn-loose: 8.5.2
       acorn-typescript: 1.4.13(acorn@8.16.0)
       astring: 1.9.0
       magicast: 0.2.11
       recast: 0.23.11
-      vinxi: 0.5.11(@azure/identity@4.14.0(supports-color@10.2.2))(@types/node@24.10.1)(db0@0.3.4)(debug@4.4.3(supports-color@10.2.2))(ioredis@5.10.1(supports-color@10.2.2))(jiti@2.6.1)(supports-color@10.2.2)(terser@5.46.1)(tsx@4.21.0)
+      vinxi: 0.5.11(@azure/identity@4.14.0(supports-color@10.2.2))(@types/node@24.10.1)(db0@0.3.4)(debug@4.4.3(supports-color@10.2.2))(ioredis@5.10.1(supports-color@10.2.2))(jiti@2.6.1)(supports-color@10.2.2)(terser@5.51.4)(tsx@4.21.0)
 
   '@vitest/expect@4.1.12':
     dependencies:
@@ -7238,13 +7238,13 @@ snapshots:
       chai: 6.2.2
       tinyrainbow: 3.1.0
 
-  '@vitest/mocker@4.1.12(vite@7.3.7(@types/node@24.10.1)(jiti@2.6.1)(terser@5.46.1)(tsx@4.21.0))':
+  '@vitest/mocker@4.1.12(vite@7.3.7(@types/node@24.10.1)(jiti@2.6.1)(terser@5.51.4)(tsx@4.21.0))':
     dependencies:
       '@vitest/spy': 4.1.12
       estree-walker: 3.0.3
       magic-string: 0.30.21
     optionalDependencies:
-      vite: 7.3.7(@types/node@24.10.1)(jiti@2.6.1)(terser@5.46.1)(tsx@4.21.0)
+      vite: 7.3.7(@types/node@24.10.1)(jiti@2.6.1)(terser@5.51.4)(tsx@4.21.0)
 
   '@vitest/pretty-format@4.1.12':
     dependencies:
@@ -7849,7 +7849,7 @@ snapshots:
 
   croner@10.0.1: {}
 
-  cross-spawn@7.0.6:
+  cross-spawn@7.1.2:
     dependencies:
       path-key: 3.1.1
       shebang-command: 2.0.0
@@ -8167,7 +8167,7 @@ snapshots:
 
   execa@8.0.1:
     dependencies:
-      cross-spawn: 7.0.6
+      cross-spawn: 7.1.2
       get-stream: 8.0.1
       human-signals: 5.0.0
       is-stream: 3.0.0
@@ -10149,10 +10149,10 @@ snapshots:
       seroval: 1.6.11
       seroval-plugins: 1.5.2(seroval@1.6.11)
 
-  solid-mdx@0.0.7(solid-js@1.9.12)(vite@6.4.5(@types/node@24.10.1)(jiti@2.6.1)(terser@5.46.1)(tsx@4.21.0)):
+  solid-mdx@0.0.7(solid-js@1.9.12)(vite@6.4.5(@types/node@24.10.1)(jiti@2.6.1)(terser@5.51.4)(tsx@4.21.0)):
     dependencies:
       solid-js: 1.9.12
-      vite: 6.4.5(@types/node@24.10.1)(jiti@2.6.1)(terser@5.46.1)(tsx@4.21.0)
+      vite: 6.4.5(@types/node@24.10.1)(jiti@2.6.1)(terser@5.51.4)(tsx@4.21.0)
 
   solid-refresh@0.6.3(solid-js@1.9.12)(supports-color@10.2.2):
     dependencies:
@@ -10351,7 +10351,7 @@ snapshots:
       solid-js: 1.9.12
       solid-use: 0.9.1(solid-js@1.9.12)
 
-  terser@5.46.1:
+  terser@5.51.4:
     dependencies:
       '@jridgewell/source-map': 0.3.11
       acorn: 8.16.0
@@ -10581,9 +10581,9 @@ snapshots:
 
   universalify@2.0.1: {}
 
-  unocss@65.5.0(postcss@8.5.23)(supports-color@10.2.2)(vite@6.4.5(@types/node@24.10.1)(jiti@2.6.1)(terser@5.46.1)(tsx@4.21.0))(vue@3.5.42(typescript@5.9.2)):
+  unocss@65.5.0(postcss@8.5.23)(supports-color@10.2.2)(vite@6.4.5(@types/node@24.10.1)(jiti@2.6.1)(terser@5.51.4)(tsx@4.21.0))(vue@3.5.42(typescript@5.9.2)):
     dependencies:
-      '@unocss/astro': 65.5.0(vite@6.4.5(@types/node@24.10.1)(jiti@2.6.1)(terser@5.46.1)(tsx@4.21.0))(vue@3.5.42(typescript@5.9.2))
+      '@unocss/astro': 65.5.0(vite@6.4.5(@types/node@24.10.1)(jiti@2.6.1)(terser@5.51.4)(tsx@4.21.0))(vue@3.5.42(typescript@5.9.2))
       '@unocss/cli': 65.5.0
       '@unocss/core': 65.5.0
       '@unocss/postcss': 65.5.0(postcss@8.5.23)
@@ -10599,9 +10599,9 @@ snapshots:
       '@unocss/transformer-compile-class': 65.5.0
       '@unocss/transformer-directives': 65.5.0
       '@unocss/transformer-variant-group': 65.5.0
-      '@unocss/vite': 65.5.0(vite@6.4.5(@types/node@24.10.1)(jiti@2.6.1)(terser@5.46.1)(tsx@4.21.0))(vue@3.5.42(typescript@5.9.2))
+      '@unocss/vite': 65.5.0(vite@6.4.5(@types/node@24.10.1)(jiti@2.6.1)(terser@5.51.4)(tsx@4.21.0))(vue@3.5.42(typescript@5.9.2))
     optionalDependencies:
-      vite: 6.4.5(@types/node@24.10.1)(jiti@2.6.1)(terser@5.46.1)(tsx@4.21.0)
+      vite: 6.4.5(@types/node@24.10.1)(jiti@2.6.1)(terser@5.51.4)(tsx@4.21.0)
     transitivePeerDependencies:
       - postcss
       - supports-color
@@ -10725,7 +10725,7 @@ snapshots:
       '@types/unist': 3.0.3
       vfile-message: 4.0.3
 
-  vinxi@0.5.11(@azure/identity@4.14.0(supports-color@10.2.2))(@types/node@24.10.1)(db0@0.3.4)(debug@4.4.3(supports-color@10.2.2))(ioredis@5.10.1(supports-color@10.2.2))(jiti@2.6.1)(supports-color@10.2.2)(terser@5.46.1)(tsx@4.21.0):
+  vinxi@0.5.11(@azure/identity@4.14.0(supports-color@10.2.2))(@types/node@24.10.1)(db0@0.3.4)(debug@4.4.3(supports-color@10.2.2))(ioredis@5.10.1(supports-color@10.2.2))(jiti@2.6.1)(supports-color@10.2.2)(terser@5.51.4)(tsx@4.21.0):
     dependencies:
       '@babel/core': 7.29.6(supports-color@10.2.2)
       '@babel/plugin-syntax-jsx': 7.28.6(@babel/core@7.29.6(supports-color@10.2.2))
@@ -10759,7 +10759,7 @@ snapshots:
       unctx: 2.5.0
       unenv: 1.10.0
       unstorage: 1.17.5(@azure/identity@4.14.0(supports-color@10.2.2))(db0@0.3.4)(ioredis@5.10.1(supports-color@10.2.2))
-      vite: 6.4.5(@types/node@24.10.1)(jiti@2.6.1)(terser@5.46.1)(tsx@4.21.0)
+      vite: 6.4.5(@types/node@24.10.1)(jiti@2.6.1)(terser@5.51.4)(tsx@4.21.0)
       zod: 4.6.6
     transitivePeerDependencies:
       - '@azure/app-configuration'
@@ -10808,7 +10808,7 @@ snapshots:
       - xml2js
       - yaml
 
-  vite-plugin-solid@2.11.12(solid-js@1.9.12)(supports-color@10.2.2)(vite@6.4.5(@types/node@24.10.1)(jiti@2.6.1)(terser@5.46.1)(tsx@4.21.0)):
+  vite-plugin-solid@2.11.12(solid-js@1.9.12)(supports-color@10.2.2)(vite@6.4.5(@types/node@24.10.1)(jiti@2.6.1)(terser@5.51.4)(tsx@4.21.0)):
     dependencies:
       '@babel/core': 7.29.6(supports-color@10.2.2)
       '@types/babel__core': 7.20.5
@@ -10816,12 +10816,12 @@ snapshots:
       merge-anything: 5.1.7
       solid-js: 1.9.12
       solid-refresh: 0.6.3(solid-js@1.9.12)(supports-color@10.2.2)
-      vite: 6.4.5(@types/node@24.10.1)(jiti@2.6.1)(terser@5.46.1)(tsx@4.21.0)
-      vitefu: 1.1.3(vite@6.4.5(@types/node@24.10.1)(jiti@2.6.1)(terser@5.46.1)(tsx@4.21.0))
+      vite: 6.4.5(@types/node@24.10.1)(jiti@2.6.1)(terser@5.51.4)(tsx@4.21.0)
+      vitefu: 1.1.3(vite@6.4.5(@types/node@24.10.1)(jiti@2.6.1)(terser@5.51.4)(tsx@4.21.0))
     transitivePeerDependencies:
       - supports-color
 
-  vite@6.4.5(@types/node@24.10.1)(jiti@2.6.1)(terser@5.46.1)(tsx@4.21.0):
+  vite@6.4.5(@types/node@24.10.1)(jiti@2.6.1)(terser@5.51.4)(tsx@4.21.0):
     dependencies:
       esbuild: 0.28.1
       fdir: 6.5.0(picomatch@4.0.4)
@@ -10833,10 +10833,10 @@ snapshots:
       '@types/node': 24.10.1
       fsevents: 2.3.3
       jiti: 2.6.1
-      terser: 5.46.1
+      terser: 5.51.4
       tsx: 4.21.0
 
-  vite@7.3.7(@types/node@24.10.1)(jiti@2.6.1)(terser@5.46.1)(tsx@4.21.0):
+  vite@7.3.7(@types/node@24.10.1)(jiti@2.6.1)(terser@5.51.4)(tsx@4.21.0):
     dependencies:
       esbuild: 0.28.1
       fdir: 6.5.0(picomatch@4.0.4)
@@ -10848,17 +10848,17 @@ snapshots:
       '@types/node': 24.10.1
       fsevents: 2.3.3
       jiti: 2.6.1
-      terser: 5.46.1
+      terser: 5.51.4
       tsx: 4.21.0
 
-  vitefu@1.1.3(vite@6.4.5(@types/node@24.10.1)(jiti@2.6.1)(terser@5.46.1)(tsx@4.21.0)):
+  vitefu@1.1.3(vite@6.4.5(@types/node@24.10.1)(jiti@2.6.1)(terser@5.51.4)(tsx@4.21.0)):
     optionalDependencies:
-      vite: 6.4.5(@types/node@24.10.1)(jiti@2.6.1)(terser@5.46.1)(tsx@4.21.0)
+      vite: 6.4.5(@types/node@24.10.1)(jiti@2.6.1)(terser@5.51.4)(tsx@4.21.0)
 
-  vitest@4.1.12(@types/node@24.10.1)(jsdom@26.1.0(supports-color@10.2.2))(vite@7.3.7(@types/node@24.10.1)(jiti@2.6.1)(terser@5.46.1)(tsx@4.21.0)):
+  vitest@4.1.12(@types/node@24.10.1)(jsdom@26.1.0(supports-color@10.2.2))(vite@7.3.7(@types/node@24.10.1)(jiti@2.6.1)(terser@5.51.4)(tsx@4.21.0)):
     dependencies:
       '@vitest/expect': 4.1.12
-      '@vitest/mocker': 4.1.12(vite@7.3.7(@types/node@24.10.1)(jiti@2.6.1)(terser@5.46.1)(tsx@4.21.0))
+      '@vitest/mocker': 4.1.12(vite@7.3.7(@types/node@24.10.1)(jiti@2.6.1)(terser@5.51.4)(tsx@4.21.0))
       '@vitest/pretty-format': 4.1.12
       '@vitest/runner': 4.1.12
       '@vitest/snapshot': 4.1.12
@@ -10875,7 +10875,7 @@ snapshots:
       tinyexec: 1.1.1
       tinyglobby: 0.2.17
       tinyrainbow: 3.1.0
-      vite: 7.3.7(@types/node@24.10.1)(jiti@2.6.1)(terser@5.46.1)(tsx@4.21.0)
+      vite: 7.3.7(@types/node@24.10.1)(jiti@2.6.1)(terser@5.51.4)(tsx@4.21.0)
       why-is-node-running: 2.3.0
     optionalDependencies:
       '@types/node': 24.10.1
