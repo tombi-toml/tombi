@@ -1,7 +1,116 @@
 # Findings without an available dependency update.
 # Remove each entry after its underlying dependency is fixed or replaced.
 
+# Unresolved: tar 7.5.24 is the latest compatible release. Both wasm-pack
+# and @mapbox/node-pre-gyp use the stream API removed in tar 8.
+# Recheck upstream support or a tar 7 backport before the exceptions expire.
+
 [[IgnoredVulns]]
-id = "GHSA-gcqx-w48m-w2h4"
-ignoreUntil = 2026-12-11
-reason = "deepmerge: @rollup/plugin-node-resolve 16.0.3 calls deepMerge only with static defaults; no fixed version released yet"
+id = "GHSA-25mm-r35j-6hgm"
+ignoreUntil = 2027-01-14
+reason = "tar: no compatible fix for wasm-pack and @mapbox/node-pre-gyp"
+
+[[IgnoredVulns]]
+id = "GHSA-343g-5v7x-x325"
+ignoreUntil = 2027-01-14
+reason = "tar: no compatible fix for wasm-pack and @mapbox/node-pre-gyp"
+
+[[IgnoredVulns]]
+id = "GHSA-3wwj-8j6r-q339"
+ignoreUntil = 2027-01-14
+reason = "tar: no compatible fix for wasm-pack and @mapbox/node-pre-gyp"
+
+[[IgnoredVulns]]
+id = "GHSA-4pf9-5fpx-xmr6"
+ignoreUntil = 2027-01-14
+reason = "tar: no compatible fix for wasm-pack and @mapbox/node-pre-gyp"
+
+[[IgnoredVulns]]
+id = "GHSA-5qxq-cgm8-6j7r"
+ignoreUntil = 2027-01-14
+reason = "tar: no compatible fix for wasm-pack and @mapbox/node-pre-gyp"
+
+[[IgnoredVulns]]
+id = "GHSA-6wwr-g865-f46r"
+ignoreUntil = 2027-01-14
+reason = "tar: no compatible fix for wasm-pack and @mapbox/node-pre-gyp"
+
+[[IgnoredVulns]]
+id = "GHSA-72fp-85cc-g945"
+ignoreUntil = 2027-01-14
+reason = "tar: no compatible fix for wasm-pack and @mapbox/node-pre-gyp"
+
+[[IgnoredVulns]]
+id = "GHSA-7c32-79xj-j3jp"
+ignoreUntil = 2027-01-14
+reason = "tar: no compatible fix for wasm-pack and @mapbox/node-pre-gyp"
+
+[[IgnoredVulns]]
+id = "GHSA-9239-v992-p74f"
+ignoreUntil = 2027-01-14
+reason = "tar: no compatible fix for wasm-pack and @mapbox/node-pre-gyp"
+
+[[IgnoredVulns]]
+id = "GHSA-98v3-7xjr-fg83"
+ignoreUntil = 2027-01-14
+reason = "tar: no compatible fix for wasm-pack and @mapbox/node-pre-gyp"
+
+[[IgnoredVulns]]
+id = "GHSA-9hmx-4f52-v64x"
+ignoreUntil = 2027-01-14
+reason = "tar: no compatible fix for wasm-pack and @mapbox/node-pre-gyp"
+
+[[IgnoredVulns]]
+id = "GHSA-ffhw-4r4q-5cwv"
+ignoreUntil = 2027-01-14
+reason = "tar: no compatible fix for wasm-pack and @mapbox/node-pre-gyp"
+
+[[IgnoredVulns]]
+id = "GHSA-gvrf-jx37-rjv5"
+ignoreUntil = 2027-01-14
+reason = "tar: no compatible fix for wasm-pack and @mapbox/node-pre-gyp"
+
+[[IgnoredVulns]]
+id = "GHSA-hqgx-p3r3-2cfg"
+ignoreUntil = 2027-01-14
+reason = "tar: no compatible fix for wasm-pack and @mapbox/node-pre-gyp"
+
+[[IgnoredVulns]]
+id = "GHSA-jmj2-9c5q-vw73"
+ignoreUntil = 2027-01-14
+reason = "tar: no compatible fix for wasm-pack and @mapbox/node-pre-gyp"
+
+[[IgnoredVulns]]
+id = "GHSA-mhqm-9wj8-w7r4"
+ignoreUntil = 2027-01-14
+reason = "tar: no compatible fix for wasm-pack and @mapbox/node-pre-gyp"
+
+[[IgnoredVulns]]
+id = "GHSA-mpg7-vg3p-wc3m"
+ignoreUntil = 2027-01-14
+reason = "tar: no compatible fix for wasm-pack and @mapbox/node-pre-gyp"
+
+[[IgnoredVulns]]
+id = "GHSA-p96f-8xj2-g85p"
+ignoreUntil = 2027-01-14
+reason = "tar: no compatible fix for wasm-pack and @mapbox/node-pre-gyp"
+
+[[IgnoredVulns]]
+id = "GHSA-qv2w-fc3h-pm27"
+ignoreUntil = 2027-01-14
+reason = "tar: no compatible fix for wasm-pack and @mapbox/node-pre-gyp"
+
+[[IgnoredVulns]]
+id = "GHSA-rgjp-p5j7-w36x"
+ignoreUntil = 2027-01-14
+reason = "tar: no compatible fix for wasm-pack and @mapbox/node-pre-gyp"
+
+[[IgnoredVulns]]
+id = "GHSA-wpwg-r92p-fjjh"
+ignoreUntil = 2027-01-14
+reason = "tar: no compatible fix for wasm-pack and @mapbox/node-pre-gyp"
+
+[[IgnoredVulns]]
+id = "GHSA-xm6h-2993-3ch9"
+ignoreUntil = 2027-01-14
+reason = "tar: no compatible fix for wasm-pack and @mapbox/node-pre-gyp"
