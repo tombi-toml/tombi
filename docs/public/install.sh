@@ -345,7 +345,12 @@ download_and_install() {
 
 	EXE_NAME=$(get_exe_name)
 	if [ "${ARTIFACT_EXTENSION}" = ".zip" ]; then
-		unzip -o "${TEMP_FILE}" -d "${TEMP_DIR}"
+		if command -v unzip >/dev/null 2>&1; then
+			unzip -o "${TEMP_FILE}" -d "${TEMP_DIR}"
+		else
+			# Git Bash may ship GNU tar, so use Windows' ZIP-capable bsdtar.
+			"${SYSTEMROOT:-C:/Windows}/System32/tar.exe" -xf "${TEMP_FILE}" -C "${TEMP_DIR}"
+		fi
 		EXTRACTED_FILE="${TEMP_DIR}/${EXE_NAME}"
 	elif [ "${ARTIFACT_EXTENSION}" = ".tar.gz" ]; then
 		tar -xzf "${TEMP_FILE}" -C "${TEMP_DIR}"
