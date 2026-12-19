@@ -48,7 +48,7 @@ jobs:
         uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - uses: jdx/mise-action@v5.0.0
+      - uses: jdx/mise-action@v5.6.2
         with:
           install_args: "java"
       - name: Set up Gradle
@@ -86,7 +86,7 @@ jobs:
         uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - uses: jdx/mise-action@v5.0.0
+      - uses: jdx/mise-action@v5.6.2
         with:
           install_args: "java"
       - name: Set up Gradle
@@ -128,7 +128,7 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
           persist-credentials: false
-      - uses: jdx/mise-action@v5.0.0
+      - uses: jdx/mise-action@v5.6.2
         with:
           install_args: "java"
       - name: Run Qodana
@@ -151,7 +151,7 @@ jobs:
         uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - uses: jdx/mise-action@v5.0.0
+      - uses: jdx/mise-action@v5.6.2
         with:
           install_args: "java"
       - name: Set up Gradle
@@ -182,7 +182,7 @@ jobs:
         uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - uses: jdx/mise-action@v5.0.0
+      - uses: jdx/mise-action@v5.6.2
         with:
           install_args: "java"
       - name: Set up Gradle
