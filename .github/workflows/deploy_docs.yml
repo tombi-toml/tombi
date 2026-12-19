@@ -82,7 +82,7 @@ jobs:
             exit 1
           fi
           echo "name=${version}" >> "$GITHUB_OUTPUT"
-      - uses: jdx/mise-action@v5.0.0
+      - uses: jdx/mise-action@v5.6.2
         with:
           install_args: "node pnpm rust"
           cache: false
