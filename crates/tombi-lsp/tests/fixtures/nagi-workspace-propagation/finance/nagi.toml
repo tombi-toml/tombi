@@ -1,0 +1,12 @@
+[workspace]
+members = ["billing", "payroll"]
+
+[workspace.sources.warehouse]
+workspace = true
+
+[workspace.sources.ledger]
+workspace = true
+
+[sources.finance_db]
+dialect = "PostgreSQL"
+include = ["db/**/*.sql"]

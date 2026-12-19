@@ -1,0 +1,3 @@
+[sources.warehouse]
+workspace = true
+migration.include = ["db/migrations/*.sql"]

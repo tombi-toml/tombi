@@ -351,6 +351,57 @@ mod references_tests {
         );
     }
 
+    mod nagi_sql_workspace_propagation {
+        use super::*;
+
+        fn fixture_path() -> std::path::PathBuf {
+            project_root_path().join("crates/tombi-lsp/tests/fixtures/nagi-workspace-propagation")
+        }
+
+        test_references!(
+            #[tokio::test]
+            async fn workspace_source_lists_propagated_member_sources(
+                r#"
+                [workspace]
+                members = ["finance", "sales"]
+
+                [workspace.sources.warehouse█]
+                dialect = "PostgreSQL"
+                include = ["db/**/*.sql"]
+                "#,
+                SourcePath(fixture_path().join("nagi.toml")),
+            ) -> Ok([
+                (
+                    fixture_path().join("finance/nagi.toml"),
+                    ((3, 19), (3, 28))
+                ),
+                (
+                    fixture_path().join("finance/billing/nagi.toml"),
+                    ((0, 9), (0, 18))
+                ),
+            ]);
+        );
+
+        test_references!(
+            #[tokio::test]
+            async fn propagated_workspace_source_lists_its_member_sources(
+                r#"
+                [workspace]
+                members = ["billing", "payroll"]
+
+                [workspace.sources.warehouse█]
+                workspace = true
+                "#,
+                SourcePath(fixture_path().join("finance/nagi.toml")),
+            ) -> Ok([
+                (
+                    fixture_path().join("finance/billing/nagi.toml"),
+                    ((0, 9), (0, 18))
+                ),
+            ]);
+        );
+    }
+
     mod cargo_schema {
         use super::*;
 

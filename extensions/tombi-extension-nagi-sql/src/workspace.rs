@@ -1,4 +1,4 @@
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use tombi_ast_syntax::AstNode as _;
@@ -17,12 +17,22 @@ pub fn is_nagi_config(uri: &tombi_uri::Uri) -> bool {
     )
 }
 
+/// How far to follow a chain of `workspace = true` sources.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum SourceResolution {
+    /// Stop at the next workspace that the source points at.
+    Declaration,
+    /// Follow the workspace propagation up to the workspace that really defines the source.
+    Definition,
+}
+
 pub(crate) fn workspace_navigation(
     text_document_uri: &tombi_uri::Uri,
     document_tree: &tombi_document_tree_syntax::DocumentTree<'_>,
     accessors: &[Accessor],
     toml_version: TomlVersion,
     converter: SpanConverter<'_, '_>,
+    resolution: SourceResolution,
 ) -> Vec<tombi_extension::Location> {
     let Ok(config_path) = text_document_uri.to_file_path() else {
         return Vec::new();
@@ -43,12 +53,43 @@ pub(crate) fn workspace_navigation(
             &config_path,
             toml_version,
             converter,
+            resolution,
+        )
+        .into_iter()
+        .collect();
+    }
+
+    if matches_accessors!(accessors, ["workspace", "sources", _])
+        || matches_accessors!(accessors, ["workspace", "sources", _, "workspace"])
+    {
+        return propagated_workspace_source_location(
+            document_tree,
+            accessors,
+            &config_path,
+            toml_version,
+            converter,
+            resolution,
         )
         .into_iter()
         .collect();
     }
 
     Vec::new()
+}
+
+/// Whether `workspace.sources.<name>` of this config is passed down from a parent workspace
+/// (`workspace = true`) rather than defined here.
+pub(crate) fn is_propagated_workspace_source(
+    document_tree: &tombi_document_tree_syntax::DocumentTree<'_>,
+    accessors: &[Accessor],
+) -> bool {
+    let Some(source_name) = accessors.get(2).and_then(Accessor::as_key) else {
+        return false;
+    };
+    matches!(
+        dig_keys(document_tree, &["workspace", "sources", source_name]),
+        Some((_, Value::Table(source))) if is_workspace_inherited(source)
+    )
 }
 
 pub(crate) fn workspace_source_definition_location(
@@ -98,50 +139,102 @@ pub(crate) fn workspace_source_reference_locations(
         return Vec::new();
     }
 
-    std::iter::once(workspace_config_path.clone())
-        .chain(
-            config_paths_under(workspace_root)
-                .into_iter()
-                .filter(|config_path| config_path != &workspace_config_path),
-        )
+    let config_paths = config_paths_under(workspace_root);
+    let authorities = config_paths
+        .iter()
         .filter_map(|config_path| {
-            if config_path == workspace_config_path {
-                source_reference_location(
-                    workspace_document_tree,
-                    &config_path,
+            let authority = find_workspace_config(
+                config_path,
+                toml_version,
+                converter.encoding(),
+                |authority_path, _, _| Some(authority_path),
+            )?;
+            Some((config_path.clone(), authority))
+        })
+        .collect::<BTreeMap<_, _>>();
+
+    let mut locations = Vec::new();
+    locations.extend(source_reference_location(
+        workspace_document_tree,
+        &workspace_config_path,
+        source_name,
+        converter,
+    ));
+    collect_member_source_references(
+        &workspace_config_path,
+        &authorities,
+        source_name,
+        toml_version,
+        converter.encoding(),
+        &mut locations,
+    );
+    locations
+}
+
+/// Collects the sources of the members of `workspace_config_path` that inherit `source_name`.
+///
+/// A member that is a workspace itself passes the source down with
+/// `workspace.sources.<source_name>.workspace = true`, so its members are collected too.
+fn collect_member_source_references(
+    workspace_config_path: &Path,
+    authorities: &BTreeMap<PathBuf, PathBuf>,
+    source_name: &str,
+    toml_version: TomlVersion,
+    encoding: EncodingKind,
+    locations: &mut Vec<tombi_extension::Location>,
+) {
+    for (config_path, authority_path) in authorities {
+        if authority_path != workspace_config_path {
+            continue;
+        }
+        let propagates = load_config(
+            config_path,
+            toml_version,
+            encoding,
+            |document_tree, converter| {
+                if dig_keys(document_tree, &["workspace"]).is_none() {
+                    locations.extend(source_reference_location(
+                        document_tree,
+                        config_path,
+                        source_name,
+                        converter,
+                    ));
+                    return Some(false);
+                }
+
+                let (source_key, Value::Table(source)) =
+                    dig_keys(document_tree, &["workspace", "sources", source_name])?
+                else {
+                    return None;
+                };
+                if !is_workspace_inherited(source) {
+                    return None;
+                }
+                locations.push(converter.location(
+                    tombi_uri::Uri::from_file_path(config_path).ok()?,
+                    source_key.unquoted_span(),
+                ));
+                locations.extend(source_reference_location(
+                    document_tree,
+                    config_path,
                     source_name,
                     converter,
-                )
-            } else {
-                load_config(
-                    &config_path,
-                    toml_version,
-                    converter.encoding(),
-                    |document_tree, member_converter| {
-                        if dig_keys(document_tree, &["workspace"]).is_some()
-                            || !matches!(
-                                find_workspace_config(
-                                    &config_path,
-                                    toml_version,
-                                    converter.encoding(),
-                                    |authority_path, _, _| Some(authority_path),
-                                ),
-                                Some(authority_path) if authority_path == workspace_config_path
-                            )
-                        {
-                            return None;
-                        }
-                        source_reference_location(
-                            document_tree,
-                            &config_path,
-                            source_name,
-                            member_converter,
-                        )
-                    },
-                )
-            }
-        })
-        .collect()
+                ));
+                Some(true)
+            },
+        );
+
+        if propagates == Some(true) {
+            collect_member_source_references(
+                config_path,
+                authorities,
+                source_name,
+                toml_version,
+                encoding,
+                locations,
+            );
+        }
+    }
 }
 
 fn config_paths_under(root: &Path) -> BTreeSet<PathBuf> {
@@ -178,10 +271,7 @@ fn source_reference_location(
     else {
         return None;
     };
-    if !matches!(
-        source.get("workspace"),
-        Some(Value::Boolean(workspace)) if workspace.value()
-    ) {
+    if !is_workspace_inherited(source) {
         return None;
     }
 
@@ -255,9 +345,9 @@ fn workspace_source_location(
     member_config_path: &Path,
     toml_version: TomlVersion,
     converter: SpanConverter<'_, '_>,
+    resolution: SourceResolution,
 ) -> Option<tombi_extension::Location> {
-    let member_root = config_root(member_config_path)?;
-    if find_config_path(member_root).is_some_and(|path| path != member_config_path) {
+    if is_shadowed(member_config_path) {
         return None;
     }
 
@@ -266,38 +356,140 @@ fn workspace_source_location(
     else {
         return None;
     };
-    if !matches!(
-        source.get("workspace"),
-        Some(Value::Boolean(workspace)) if workspace.value()
-    ) {
+    if !is_workspace_inherited(source) {
         return None;
     }
 
-    if dig_keys(member_document_tree, &["workspace"]).is_some() {
-        let (source_key, _) =
+    let source_hop = if dig_keys(member_document_tree, &["workspace"]).is_some() {
+        let (source_key, source) =
             dig_keys(member_document_tree, &["workspace", "sources", source_name])?;
-        return Some(converter.location(
-            tombi_uri::Uri::from_file_path(member_config_path).ok()?,
-            source_key.unquoted_span(),
-        ));
-    }
+        WorkspaceSource {
+            config_path: member_config_path.to_path_buf(),
+            location: converter.location(
+                tombi_uri::Uri::from_file_path(member_config_path).ok()?,
+                source_key.unquoted_span(),
+            ),
+            propagated: matches!(source, Value::Table(source) if is_workspace_inherited(source)),
+        }
+    } else {
+        parent_workspace_source(
+            member_config_path,
+            source_name,
+            toml_version,
+            converter.encoding(),
+        )?
+    };
 
-    find_workspace_config(
-        member_config_path,
+    resolve_workspace_source(
+        source_hop,
+        source_name,
         toml_version,
         converter.encoding(),
+        resolution,
+    )
+}
+
+/// Resolves `workspace.sources.<name>` with `workspace = true`, which passes the source
+/// of the parent workspace down to the members.
+fn propagated_workspace_source_location(
+    document_tree: &tombi_document_tree_syntax::DocumentTree<'_>,
+    accessors: &[Accessor],
+    config_path: &Path,
+    toml_version: TomlVersion,
+    converter: SpanConverter<'_, '_>,
+    resolution: SourceResolution,
+) -> Option<tombi_extension::Location> {
+    if is_shadowed(config_path) {
+        return None;
+    }
+
+    let source_name = accessors.get(2)?.as_key()?;
+    let (_, Value::Table(source)) =
+        dig_keys(document_tree, &["workspace", "sources", source_name])?
+    else {
+        return None;
+    };
+    if !is_workspace_inherited(source) {
+        return None;
+    }
+
+    let source_hop =
+        parent_workspace_source(config_path, source_name, toml_version, converter.encoding())?;
+
+    resolve_workspace_source(
+        source_hop,
+        source_name,
+        toml_version,
+        converter.encoding(),
+        resolution,
+    )
+}
+
+/// `workspace.sources.<name>` of a workspace config.
+struct WorkspaceSource {
+    config_path: PathBuf,
+    location: tombi_extension::Location,
+    /// Whether the source is itself passed down from a parent workspace.
+    propagated: bool,
+}
+
+fn resolve_workspace_source(
+    mut source_hop: WorkspaceSource,
+    source_name: &str,
+    toml_version: TomlVersion,
+    encoding: EncodingKind,
+    resolution: SourceResolution,
+) -> Option<tombi_extension::Location> {
+    // Each hop moves to an ancestor directory, so the chain always ends.
+    while resolution == SourceResolution::Definition && source_hop.propagated {
+        // A propagated source whose parent workspace does not define it has no definition.
+        source_hop =
+            parent_workspace_source(&source_hop.config_path, source_name, toml_version, encoding)?;
+    }
+
+    Some(source_hop.location)
+}
+
+fn parent_workspace_source(
+    config_path: &Path,
+    source_name: &str,
+    toml_version: TomlVersion,
+    encoding: EncodingKind,
+) -> Option<WorkspaceSource> {
+    find_workspace_config(
+        config_path,
+        toml_version,
+        encoding,
         |workspace_config_path, workspace_document_tree, workspace_converter| {
-            let (source_key, _) = dig_keys(
+            let (source_key, source) = dig_keys(
                 workspace_document_tree,
                 &["workspace", "sources", source_name],
             )?;
 
-            Some(workspace_converter.location(
-                tombi_uri::Uri::from_file_path(workspace_config_path).ok()?,
-                source_key.unquoted_span(),
-            ))
+            Some(WorkspaceSource {
+                location: workspace_converter.location(
+                    tombi_uri::Uri::from_file_path(&workspace_config_path).ok()?,
+                    source_key.unquoted_span(),
+                ),
+                propagated: matches!(source, Value::Table(source) if is_workspace_inherited(source)),
+                config_path: workspace_config_path,
+            })
         },
     )
+}
+
+fn is_workspace_inherited(source: &tombi_document_tree_syntax::Table<'_>) -> bool {
+    matches!(
+        source.get("workspace"),
+        Some(Value::Boolean(workspace)) if workspace.value()
+    )
+}
+
+/// Whether another config file of the same directory takes precedence over `config_path`.
+fn is_shadowed(config_path: &Path) -> bool {
+    config_root(config_path)
+        .and_then(find_config_path)
+        .is_some_and(|path| path != config_path)
 }
 
 fn find_workspace_config<R>(
