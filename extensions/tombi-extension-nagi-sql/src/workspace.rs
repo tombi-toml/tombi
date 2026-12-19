@@ -77,6 +77,21 @@ pub(crate) fn workspace_navigation(
     Vec::new()
 }
 
+/// Whether `workspace.sources.<name>` of this config is passed down from a parent workspace
+/// (`workspace = true`) rather than defined here.
+pub(crate) fn is_propagated_workspace_source(
+    document_tree: &tombi_document_tree_syntax::DocumentTree<'_>,
+    accessors: &[Accessor],
+) -> bool {
+    let Some(source_name) = accessors.get(2).and_then(Accessor::as_key) else {
+        return false;
+    };
+    matches!(
+        dig_keys(document_tree, &["workspace", "sources", source_name]),
+        Some((_, Value::Table(source))) if is_workspace_inherited(source)
+    )
+}
+
 pub(crate) fn workspace_source_definition_location(
     text_document_uri: &tombi_uri::Uri,
     document_tree: &tombi_document_tree_syntax::DocumentTree<'_>,
@@ -365,13 +380,13 @@ fn workspace_source_location(
         )?
     };
 
-    Some(resolve_workspace_source(
+    resolve_workspace_source(
         source_hop,
         source_name,
         toml_version,
         converter.encoding(),
         resolution,
-    ))
+    )
 }
 
 /// Resolves `workspace.sources.<name>` with `workspace = true`, which passes the source
@@ -401,13 +416,13 @@ fn propagated_workspace_source_location(
     let source_hop =
         parent_workspace_source(config_path, source_name, toml_version, converter.encoding())?;
 
-    Some(resolve_workspace_source(
+    resolve_workspace_source(
         source_hop,
         source_name,
         toml_version,
         converter.encoding(),
         resolution,
-    ))
+    )
 }
 
 /// `workspace.sources.<name>` of a workspace config.
@@ -424,18 +439,15 @@ fn resolve_workspace_source(
     toml_version: TomlVersion,
     encoding: EncodingKind,
     resolution: SourceResolution,
-) -> tombi_extension::Location {
+) -> Option<tombi_extension::Location> {
     // Each hop moves to an ancestor directory, so the chain always ends.
     while resolution == SourceResolution::Definition && source_hop.propagated {
-        let Some(parent_hop) =
-            parent_workspace_source(&source_hop.config_path, source_name, toml_version, encoding)
-        else {
-            break;
-        };
-        source_hop = parent_hop;
+        // A propagated source whose parent workspace does not define it has no definition.
+        source_hop =
+            parent_workspace_source(&source_hop.config_path, source_name, toml_version, encoding)?;
     }
 
-    source_hop.location
+    Some(source_hop.location)
 }
 
 fn parent_workspace_source(

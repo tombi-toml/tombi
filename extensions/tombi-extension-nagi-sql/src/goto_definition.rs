@@ -1,7 +1,8 @@
 use tombi_config::TomlVersion;
 
 use crate::workspace::{
-    SourceResolution, is_nagi_config, workspace_navigation, workspace_source_definition_location,
+    SourceResolution, is_nagi_config, is_propagated_workspace_source, workspace_navigation,
+    workspace_source_definition_location,
 };
 
 pub async fn goto_definition(
@@ -31,8 +32,9 @@ pub async fn goto_definition(
         converter,
         SourceResolution::Definition,
     );
-    // A source passed down from a parent workspace is defined there, not here.
-    if locations.is_empty() {
+    // A source passed down from a parent workspace is defined there, not here: when the
+    // propagation cannot be resolved, it stays unresolved instead of pointing at itself.
+    if locations.is_empty() && !is_propagated_workspace_source(document_tree, accessors) {
         locations.extend(get_current_declaration(
             text_document_uri,
             document_tree,

@@ -7,3 +7,6 @@ workspace = true
 [sources.finance_db]
 dialect = "PostgreSQL"
 include = ["db/**/*.sql"]
+
+[workspace.sources.ledger]
+workspace = true

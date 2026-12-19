@@ -60,6 +60,19 @@ mod goto_declaration_tests {
 
         test_goto_declaration!(
             #[tokio::test]
+            async fn inherited_source_with_unresolved_propagation_opens_nearest_workspace(
+                r#"
+                [sources.ledger]
+                workspace█ = true
+                "#,
+                SourcePath(fixture_path().join("finance/billing/nagi.toml")),
+            ) -> Ok([
+                fixture_path().join("finance/nagi.toml"),
+            ]);
+        );
+
+        test_goto_declaration!(
+            #[tokio::test]
             async fn propagated_workspace_source_opens_parent_workspace(
                 r#"
                 [workspace]

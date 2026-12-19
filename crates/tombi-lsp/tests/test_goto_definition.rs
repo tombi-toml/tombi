@@ -209,6 +209,31 @@ mod goto_definition_tests {
 
         test_goto_definition!(
             #[tokio::test]
+            async fn inherited_source_with_unresolved_propagation_is_unresolved(
+                r#"
+                [sources.ledger]
+                workspace█ = true
+                "#,
+                SourcePath(fixture_path().join("finance/billing/nagi.toml")),
+            ) -> Ok([]);
+        );
+
+        test_goto_definition!(
+            #[tokio::test]
+            async fn propagated_workspace_source_missing_in_parent_is_unresolved(
+                r#"
+                [workspace]
+                members = ["billing", "payroll"]
+
+                [workspace.sources.ledger█]
+                workspace = true
+                "#,
+                SourcePath(fixture_path().join("finance/nagi.toml")),
+            ) -> Ok([]);
+        );
+
+        test_goto_definition!(
+            #[tokio::test]
             async fn not_propagated_workspace_source_returns_itself(
                 r#"
                 [workspace]
