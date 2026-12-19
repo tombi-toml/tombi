@@ -168,6 +168,64 @@ mod goto_definition_tests {
         );
     }
 
+    mod nagi_workspace_propagation {
+        use super::*;
+
+        fn fixture_path() -> std::path::PathBuf {
+            project_root_path().join("crates/tombi-lsp/tests/fixtures/nagi-workspace-propagation")
+        }
+
+        test_goto_definition!(
+            #[tokio::test]
+            async fn inherited_source_follows_propagation_to_root_definition(
+                r#"
+                [sources.warehouse]
+                workspace█ = true
+                migration.include = ["db/migrations/*.sql"]
+                "#,
+                SourcePath(fixture_path().join("finance/billing/nagi.toml")),
+            ) -> Ok([(
+                fixture_path().join("nagi.toml"),
+                ((3, 19), (3, 28))
+            )]);
+        );
+
+        test_goto_definition!(
+            #[tokio::test]
+            async fn propagated_workspace_source_opens_parent_definition(
+                r#"
+                [workspace]
+                members = ["billing", "payroll"]
+
+                [workspace.sources.warehouse█]
+                workspace = true
+                "#,
+                SourcePath(fixture_path().join("finance/nagi.toml")),
+            ) -> Ok([(
+                fixture_path().join("nagi.toml"),
+                ((3, 19), (3, 28))
+            )]);
+        );
+
+        test_goto_definition!(
+            #[tokio::test]
+            async fn not_propagated_workspace_source_returns_itself(
+                r#"
+                [workspace]
+                members = ["finance", "sales"]
+
+                [workspace.sources.warehouse█]
+                dialect = "PostgreSQL"
+                include = ["db/**/*.sql"]
+                "#,
+                SourcePath(fixture_path().join("nagi.toml")),
+            ) -> Ok([(
+                fixture_path().join("nagi.toml"),
+                ((3, 19), (3, 28))
+            )]);
+        );
+    }
+
     mod tombi_extends {
         use super::*;
 

@@ -1,0 +1,6 @@
+[workspace]
+members = ["finance", "sales"]
+
+[workspace.sources.warehouse]
+dialect = "PostgreSQL"
+include = ["db/**/*.sql"]

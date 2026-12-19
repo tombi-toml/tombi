@@ -37,6 +37,44 @@ mod goto_declaration_tests {
         );
     }
 
+    mod nagi_workspace_propagation {
+        use super::*;
+
+        fn fixture_path() -> std::path::PathBuf {
+            project_root_path().join("crates/tombi-lsp/tests/fixtures/nagi-workspace-propagation")
+        }
+
+        test_goto_declaration!(
+            #[tokio::test]
+            async fn inherited_source_opens_nearest_propagating_workspace(
+                r#"
+                [sources.warehouse]
+                workspace█ = true
+                migration.include = ["db/migrations/*.sql"]
+                "#,
+                SourcePath(fixture_path().join("finance/billing/nagi.toml")),
+            ) -> Ok([
+                fixture_path().join("finance/nagi.toml"),
+            ]);
+        );
+
+        test_goto_declaration!(
+            #[tokio::test]
+            async fn propagated_workspace_source_opens_parent_workspace(
+                r#"
+                [workspace]
+                members = ["billing", "payroll"]
+
+                [workspace.sources.warehouse]
+                workspace█ = true
+                "#,
+                SourcePath(fixture_path().join("finance/nagi.toml")),
+            ) -> Ok([
+                fixture_path().join("nagi.toml"),
+            ]);
+        );
+    }
+
     mod cargo_schema {
         use super::*;
 

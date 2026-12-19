@@ -1,6 +1,6 @@
 use tombi_config::TomlVersion;
 
-use crate::workspace::{is_nagi_config, workspace_navigation};
+use crate::workspace::{SourceResolution, is_nagi_config, workspace_navigation};
 
 pub async fn goto_declaration(
     text_document_uri: &tombi_uri::Uri,
@@ -27,6 +27,7 @@ pub async fn goto_declaration(
         accessors,
         toml_version,
         converter,
+        SourceResolution::Declaration,
     );
     Ok((!locations.is_empty()).then_some(locations))
 }
