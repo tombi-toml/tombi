@@ -121,7 +121,8 @@ impl<'t> Section<'t> {
 /// serde█ = { version = "1.0", features = ["derive"] }
 /// ```
 ///
-/// After applying "Convert Inline Table to Table"
+/// After applying "Convert Inline Table to Table" (named "Convert Dotted Keys to Table" when
+/// the key under the cursor is followed by other dotted keys)
 ///
 /// ```toml
 /// [dependencies]
@@ -148,6 +149,13 @@ pub fn inline_table_to_table_code_action(
         section,
     } = section_key_value_at(root, offset)?;
     let inner_keys = inner.keys()?.keys().collect_vec();
+    // The action is named after what the key under the cursor holds: the inline table value
+    // for the last key, or the following dotted keys otherwise.
+    let name = if key_count < inner_keys.len() {
+        CodeActionRefactorRewriteName::DottedKeysToTable
+    } else {
+        CodeActionRefactorRewriteName::InlineTableToTable
+    };
     let section_key_values = section.key_values();
 
     let mut lines = Vec::new();
@@ -269,7 +277,7 @@ pub fn inline_table_to_table_code_action(
     let edits = vec![(region, new_text)];
 
     finish_rewrite(
-        CodeActionRefactorRewriteName::InlineTableToTable,
+        name,
         root,
         text_document_uri,
         line_index,
@@ -370,7 +378,8 @@ fn span_touches(span: tombi_text::Span, offset: tombi_text::Offset) -> bool {
 /// features = ["derive"]
 /// ```
 ///
-/// After applying "Convert Table to Inline Table"
+/// After applying "Convert Table to Inline Table" (named "Convert Table to Dotted Keys" when
+/// the key under the cursor is not the last header key)
 ///
 /// ```toml
 /// [dependencies]
@@ -395,6 +404,13 @@ pub fn table_to_inline_table_code_action(
     let prefix_len = header_keys
         .iter()
         .position(|key| span_touches(key.syntax().span(), offset))?;
+    // The action is named after what the key under the cursor becomes: an inline table for the
+    // last key, or dotted keys followed by the other keys otherwise.
+    let name = if prefix_len + 1 < header_keys.len() {
+        CodeActionRefactorRewriteName::TableToDottedKeys
+    } else {
+        CodeActionRefactorRewriteName::TableToInlineTable
+    };
 
     // Only the header comments can be carried over to the new key-value.
     let leading_comments = table.header_leading_comments().collect_vec();
@@ -444,7 +460,7 @@ pub fn table_to_inline_table_code_action(
         );
         let edits = vec![(tombi_text::Span::new(header_start, table_end), new_text)];
         return finish_rewrite(
-            CodeActionRefactorRewriteName::TableToInlineTable,
+            name,
             root,
             text_document_uri,
             line_index,
@@ -521,7 +537,7 @@ pub fn table_to_inline_table_code_action(
     };
 
     finish_rewrite(
-        CodeActionRefactorRewriteName::TableToInlineTable,
+        name,
         root,
         text_document_uri,
         line_index,

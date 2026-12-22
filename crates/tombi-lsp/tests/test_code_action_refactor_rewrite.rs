@@ -391,11 +391,11 @@ mod refactor_rewrite {
 
         test_code_action_refactor_rewrite! {
             #[tokio::test]
-            async fn inline_table_to_table_on_dotted_key_prefix(
+            async fn dotted_keys_to_table(
                 r#"
                 a█.b = { c = 1 }
                 "#,
-                Select(CodeActionRefactorRewriteName::InlineTableToTable),
+                Select(CodeActionRefactorRewriteName::DottedKeysToTable),
             ) -> Ok(Some(
                 r#"
                 [a]
@@ -406,11 +406,11 @@ mod refactor_rewrite {
 
         test_code_action_refactor_rewrite! {
             #[tokio::test]
-            async fn inline_table_to_table_on_dotted_key_prefix_of_value(
+            async fn dotted_keys_to_table_of_value(
                 r#"
                 a█.b = 1
                 "#,
-                Select(CodeActionRefactorRewriteName::InlineTableToTable),
+                Select(CodeActionRefactorRewriteName::DottedKeysToTable),
             ) -> Ok(Some(
                 r#"
                 [a]
@@ -431,7 +431,7 @@ mod refactor_rewrite {
 
         test_code_action_refactor_rewrite! {
             #[tokio::test]
-            async fn inline_table_to_table_on_nested_dotted_key_prefix_of_value(
+            async fn dotted_keys_to_table_nested_of_value(
                 r#"
                 [extensions]
                 "tombi-toml/pyproject" = {
@@ -442,7 +442,7 @@ mod refactor_rewrite {
                   }
                 }
                 "#,
-                Select(CodeActionRefactorRewriteName::InlineTableToTable),
+                Select(CodeActionRefactorRewriteName::DottedKeysToTable),
             ) -> Ok(Some(
                 r#"
                 [extensions]
@@ -454,12 +454,12 @@ mod refactor_rewrite {
 
         test_code_action_refactor_rewrite! {
             #[tokio::test]
-            async fn inline_table_to_table_on_dotted_key_prefix_with_sibling(
+            async fn dotted_keys_to_table_with_sibling(
                 r#"
                 a█.b = { c = 1 }
                 a.d = 2
                 "#,
-                Select(CodeActionRefactorRewriteName::InlineTableToTable),
+                Select(CodeActionRefactorRewriteName::DottedKeysToTable),
             ) -> Ok(Some(
                 r#"
                 [a]
@@ -471,7 +471,7 @@ mod refactor_rewrite {
 
         test_code_action_refactor_rewrite! {
             #[tokio::test]
-            async fn inline_table_to_table_on_dotted_key_prefix_with_comments(
+            async fn dotted_keys_to_table_with_comments(
                 r#"
                 # comment 1
                 a█.b = { c = 1 } # trailing 1
@@ -479,7 +479,7 @@ mod refactor_rewrite {
                 a.d = 2
                 x = 3
                 "#,
-                Select(CodeActionRefactorRewriteName::InlineTableToTable),
+                Select(CodeActionRefactorRewriteName::DottedKeysToTable),
             ) -> Ok(Some(
                 r#"
                 x = 3
@@ -519,7 +519,7 @@ mod refactor_rewrite {
 
         test_code_action_refactor_rewrite! {
             #[tokio::test]
-            async fn inline_table_to_table_on_dotted_key_prefix_in_table(
+            async fn dotted_keys_to_table_in_table(
                 r#"
                 [tool]
                 name = "x"
@@ -530,7 +530,7 @@ mod refactor_rewrite {
                 [build]
                 k = 1
                 "#,
-                Select(CodeActionRefactorRewriteName::InlineTableToTable),
+                Select(CodeActionRefactorRewriteName::DottedKeysToTable),
             ) -> Ok(Some(
                 r#"
                 [tool]
@@ -549,7 +549,7 @@ mod refactor_rewrite {
 
         test_code_action_refactor_rewrite! {
             #[tokio::test]
-            async fn inline_table_to_table_on_dotted_key_prefix_in_array_of_tables(
+            async fn dotted_keys_to_table_in_array_of_tables(
                 r#"
                 [[bin]]
                 a█.b = 1
@@ -558,7 +558,7 @@ mod refactor_rewrite {
                 [[bin]]
                 name = "y"
                 "#,
-                Select(CodeActionRefactorRewriteName::InlineTableToTable),
+                Select(CodeActionRefactorRewriteName::DottedKeysToTable),
             ) -> Ok(Some(
                 r#"
                 [[bin]]
@@ -576,14 +576,14 @@ mod refactor_rewrite {
 
         test_code_action_refactor_rewrite! {
             #[tokio::test]
-            async fn inline_table_to_table_on_dotted_key_prefix_with_other_prefix(
+            async fn dotted_keys_to_table_with_other_prefix(
                 r#"
                 a█.b.c = 1
                 a.b.d = 2
                 a.e = 3
                 ab.f = 4
                 "#,
-                Select(CodeActionRefactorRewriteName::InlineTableToTable),
+                Select(CodeActionRefactorRewriteName::DottedKeysToTable),
             ) -> Ok(Some(
                 r#"
                 ab.f = 4
@@ -681,11 +681,11 @@ mod refactor_rewrite {
 
         test_code_action_refactor_rewrite! {
             #[tokio::test]
-            async fn inline_table_to_table_on_nested_dotted_key_prefix(
+            async fn dotted_keys_to_table_nested(
                 r#"
                 a = { b = { c█.d = 1 } }
                 "#,
-                Select(CodeActionRefactorRewriteName::InlineTableToTable),
+                Select(CodeActionRefactorRewriteName::DottedKeysToTable),
             ) -> Ok(Some(
                 r#"
                 [a.b.c]
@@ -726,12 +726,12 @@ mod refactor_rewrite {
 
         test_code_action_refactor_rewrite! {
             #[tokio::test]
-            async fn table_to_inline_table_on_first_header_key(
+            async fn table_to_dotted_keys_on_first_header_key(
                 r#"
                 [a█.b]
                 x = 1
                 "#,
-                Select(CodeActionRefactorRewriteName::TableToInlineTable),
+                Select(CodeActionRefactorRewriteName::TableToDottedKeys),
             ) -> Ok(Some(
                 r#"
                 a.b = { x = 1 }
@@ -741,7 +741,7 @@ mod refactor_rewrite {
 
         test_code_action_refactor_rewrite! {
             #[tokio::test]
-            async fn table_to_inline_table_on_middle_header_key(
+            async fn table_to_dotted_keys_on_middle_header_key(
                 r#"
                 [a]
                 k = 1
@@ -749,7 +749,7 @@ mod refactor_rewrite {
                 [a.b█.c]
                 x = 1
                 "#,
-                Select(CodeActionRefactorRewriteName::TableToInlineTable),
+                Select(CodeActionRefactorRewriteName::TableToDottedKeys),
             ) -> Ok(Some(
                 r#"
                 [a]
@@ -1032,12 +1032,12 @@ mod refactor_rewrite {
 
         test_code_action_refactor_rewrite! {
             #[tokio::test]
-            async fn table_to_inline_table_with_implicit_parent(
+            async fn table_to_dotted_keys_with_implicit_parent(
                 r#"
                 [tool█.ruff]
                 line-length = 88
                 "#,
-                Select(CodeActionRefactorRewriteName::TableToInlineTable),
+                Select(CodeActionRefactorRewriteName::TableToDottedKeys),
             ) -> Ok(Some(
                 r#"
                 tool.ruff = { line-length = 88 }
@@ -1129,7 +1129,7 @@ mod refactor_rewrite {
 
         test_code_action_refactor_rewrite! {
             #[tokio::test]
-            async fn table_to_inline_table_in_last_array_of_tables_element(
+            async fn table_to_dotted_keys_in_last_array_of_tables_element(
                 r#"
                 [[a]]
                 [a.b]
@@ -1139,7 +1139,7 @@ mod refactor_rewrite {
                 [a.b█.c]
                 y = 1
                 "#,
-                Select(CodeActionRefactorRewriteName::TableToInlineTable),
+                Select(CodeActionRefactorRewriteName::TableToDottedKeys),
             ) -> Ok(Some(
                 r#"
                 [[a]]
@@ -1237,7 +1237,7 @@ mod refactor_rewrite {
 
         test_code_action_refactor_rewrite! {
             #[tokio::test]
-            async fn table_to_inline_table_ignores_array_of_tables_of_other_element(
+            async fn table_to_dotted_keys_ignores_array_of_tables_of_other_element(
                 r#"
                 [[a]]
                 [a.b█.c]
@@ -1247,7 +1247,7 @@ mod refactor_rewrite {
                 [[a.b]]
                 x = 2
                 "#,
-                Select(CodeActionRefactorRewriteName::TableToInlineTable),
+                Select(CodeActionRefactorRewriteName::TableToDottedKeys),
             ) -> Ok(Some(
                 r#"
                 [[a]]
@@ -1455,7 +1455,7 @@ mod refactor_rewrite {
 
         test_code_action_refactor_rewrite! {
             #[tokio::test]
-            async fn table_to_inline_table_in_place_with_later_sibling_sub_table(
+            async fn table_to_dotted_keys_in_place_with_later_sibling_sub_table(
                 r#"
                 [a.b█.c]
                 x = 1
@@ -1463,7 +1463,7 @@ mod refactor_rewrite {
                 [a.b.d]
                 y = 1
                 "#,
-                Select(CodeActionRefactorRewriteName::TableToInlineTable),
+                Select(CodeActionRefactorRewriteName::TableToDottedKeys),
             ) -> Ok(Some(
                 r#"
                 [a]
@@ -1477,7 +1477,7 @@ mod refactor_rewrite {
 
         test_code_action_refactor_rewrite! {
             #[tokio::test]
-            async fn table_to_inline_table_first_key_with_dotted_sibling_table(
+            async fn table_to_dotted_keys_first_key_with_dotted_sibling_table(
                 r#"
                 [a█.b.c]
                 x = 1
@@ -1485,7 +1485,7 @@ mod refactor_rewrite {
                 [a.b.d]
                 y = 1
                 "#,
-                Select(CodeActionRefactorRewriteName::TableToInlineTable),
+                Select(CodeActionRefactorRewriteName::TableToDottedKeys),
             ) -> Ok(Some(
                 r#"
                 a.b.c = { x = 1 }
@@ -1648,13 +1648,13 @@ mod refactor_rewrite {
 
         test_code_action_refactor_rewrite! {
             #[tokio::test]
-            async fn inline_table_to_table_gathers_keys_equal_by_content(
+            async fn dotted_keys_to_table_gathers_keys_equal_by_content(
                 r#"
                 'a█'.b = 1
                 "a".c = 2
                 a.d = 3
                 "#,
-                Select(CodeActionRefactorRewriteName::InlineTableToTable),
+                Select(CodeActionRefactorRewriteName::DottedKeysToTable),
             ) -> Ok(Some(
                 r#"
                 ['a']
@@ -1667,14 +1667,14 @@ mod refactor_rewrite {
 
         test_code_action_refactor_rewrite! {
             #[tokio::test]
-            async fn inline_table_to_table_gather_in_middle_of_group(
+            async fn dotted_keys_to_table_gather_in_middle_of_group(
                 r#"
                 x = 0
                 a█.b = 1
                 a.c = 2
                 y = 3
                 "#,
-                Select(CodeActionRefactorRewriteName::InlineTableToTable),
+                Select(CodeActionRefactorRewriteName::DottedKeysToTable),
             ) -> Ok(Some(
                 r#"
                 x = 0
@@ -1689,7 +1689,7 @@ mod refactor_rewrite {
 
         test_code_action_refactor_rewrite! {
             #[tokio::test]
-            async fn inline_table_to_table_gather_with_comments_and_following_header(
+            async fn dotted_keys_to_table_gather_with_comments_and_following_header(
                 r#"
                 [t]
                 a█.b = 1 # one
@@ -1699,7 +1699,7 @@ mod refactor_rewrite {
                 [u]
                 z = 1
                 "#,
-                Select(CodeActionRefactorRewriteName::InlineTableToTable),
+                Select(CodeActionRefactorRewriteName::DottedKeysToTable),
             ) -> Ok(Some(
                 r#"
                 [t]
@@ -1761,11 +1761,11 @@ mod refactor_rewrite {
 
         test_code_action_refactor_rewrite! {
             #[tokio::test]
-            async fn inline_table_to_table_nested_non_last_key(
+            async fn dotted_keys_to_table_nested_non_last_key(
                 r#"
                 a = { b█.c = { d = 1 } }
                 "#,
-                Select(CodeActionRefactorRewriteName::InlineTableToTable),
+                Select(CodeActionRefactorRewriteName::DottedKeysToTable),
             ) -> Ok(Some(
                 r#"
                 [a.b]

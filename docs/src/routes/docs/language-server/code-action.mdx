@@ -22,9 +22,9 @@ foo = { bar = 1 }
 This conversion is only available when there's a single key-value pair in the structure.
 </Tip>
 
-### Convert between Inline Tables and Tables
+### Convert between Inline Tables / Dotted Keys and Tables
 
-Transform between Inline Table format and Table format.
+Transform between Inline Table (or Dotted Key) format and Table format.
 The key under the cursor decides which table is converted:
 
 ```toml
@@ -39,9 +39,14 @@ version = "1.0"
 features = ["derive"]
 ```
 
-On a dotted key, the table ends at the key under the cursor (`a` in `a.b = 1` gives `[a]`).
-On a table header, the key under the cursor becomes the first key of the inline table
-(`ruff` in `[tool.ruff]` gives `ruff = { ... }` under `[tool]`).
+The action is named after what the key under the cursor holds before and after the conversion:
+
+| Cursor | Action | Result |
+| --- | --- | --- |
+| `serde` in `serde = { ... }` | Convert Inline Table to Table | `[dependencies.serde]` |
+| `a` in `a.b = 1` | Convert Dotted Keys to Table | `[a]` with `b = 1` |
+| `ruff` in `[tool.ruff]` | Convert Table to Inline Table | `ruff = { ... }` under `[tool]` |
+| `tool` in `[tool.ruff]` | Convert Table to Dotted Keys | `tool.ruff = { ... }` |
 
 <Tip>
 These conversions are not available when comments are inside the inline table or table body,

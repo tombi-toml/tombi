@@ -13,8 +13,10 @@ pub use table::{inline_table_to_table_code_action, table_to_inline_table_code_ac
 pub enum CodeActionRefactorRewriteName {
     DottedKeysToInlineTable,
     InlineTableToDottedKeys,
+    DottedKeysToTable,
     InlineTableToTable,
     TableToInlineTable,
+    TableToDottedKeys,
 }
 
 impl std::fmt::Display for CodeActionRefactorRewriteName {
@@ -26,11 +28,17 @@ impl std::fmt::Display for CodeActionRefactorRewriteName {
             CodeActionRefactorRewriteName::InlineTableToDottedKeys => {
                 write!(f, "Convert Inline Table to Dotted Keys")
             }
+            CodeActionRefactorRewriteName::DottedKeysToTable => {
+                write!(f, "Convert Dotted Keys to Table")
+            }
             CodeActionRefactorRewriteName::InlineTableToTable => {
                 write!(f, "Convert Inline Table to Table")
             }
             CodeActionRefactorRewriteName::TableToInlineTable => {
                 write!(f, "Convert Table to Inline Table")
+            }
+            CodeActionRefactorRewriteName::TableToDottedKeys => {
+                write!(f, "Convert Table to Dotted Keys")
             }
         }
     }
