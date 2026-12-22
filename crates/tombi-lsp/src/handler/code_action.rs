@@ -1,7 +1,10 @@
 use crate::extension::IntoLsp as _;
 use crate::{
     Backend,
-    code_action::{dot_keys_to_inline_table_code_action, inline_table_to_dot_keys_code_action},
+    code_action::{
+        dot_keys_to_inline_table_code_action, inline_table_to_dot_keys_code_action,
+        inline_table_to_table_code_action, table_to_inline_table_code_action,
+    },
     completion::get_completion_keys_with_context,
     config_manager::ConfigSchemaStore,
 };
@@ -56,6 +59,34 @@ pub async fn handle_code_action(
 
     let offset: tombi_text::Offset = range.start.into_lsp(line_index, encoding);
 
+    let root = document_source.ast();
+    let mut code_actions = Vec::new();
+
+    // Moving sections around is only safe when the whole document is understood.
+    if document_source.ast_errors().is_empty() && document_source.document_tree_errors().is_empty()
+    {
+        if let Some(code_action) = inline_table_to_table_code_action(
+            &text_document_uri,
+            line_index,
+            encoding,
+            &root,
+            offset,
+        ) {
+            code_actions.push(CodeActionResponse::CodeAction(code_action));
+        }
+
+        if let Some(code_action) = table_to_inline_table_code_action(
+            &text_document_uri,
+            line_index,
+            encoding,
+            &root,
+            offset,
+            toml_version,
+        ) {
+            code_actions.push(CodeActionResponse::CodeAction(code_action));
+        }
+    }
+
     let Some((keys, key_contexts)) = get_completion_keys_with_context(
         &document_source.ast(),
         document_source.decoded(),
@@ -64,16 +95,13 @@ pub async fn handle_code_action(
     )
     .await
     else {
-        return Ok(None);
+        return Ok((!code_actions.is_empty()).then_some(code_actions));
     };
 
-    let root = document_source.ast();
     let document_tree = document_source.document_tree();
     let accessors = get_accessors(document_tree, &keys, offset);
     let mut key_contexts = key_contexts.into_iter();
     let accessor_contexts = build_accessor_contexts(&accessors, &mut key_contexts);
-
-    let mut code_actions = Vec::new();
 
     if let Some(code_action) = dot_keys_to_inline_table_code_action(
         &text_document_uri,

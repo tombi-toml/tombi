@@ -6,9 +6,15 @@ use tower_lsp_server::gen_lsp_types::{
     TextDocumentEdit, TextDocumentIdentifier, TextEdit, WorkspaceEdit,
 };
 
+mod table;
+
+pub use table::{inline_table_to_table_code_action, table_to_inline_table_code_action};
+
 pub enum CodeActionRefactorRewriteName {
     DottedKeysToInlineTable,
     InlineTableToDottedKeys,
+    InlineTableToTable,
+    TableToInlineTable,
 }
 
 impl std::fmt::Display for CodeActionRefactorRewriteName {
@@ -19,6 +25,12 @@ impl std::fmt::Display for CodeActionRefactorRewriteName {
             }
             CodeActionRefactorRewriteName::InlineTableToDottedKeys => {
                 write!(f, "Convert Inline Table to Dotted Keys")
+            }
+            CodeActionRefactorRewriteName::InlineTableToTable => {
+                write!(f, "Convert Inline Table to Table")
+            }
+            CodeActionRefactorRewriteName::TableToInlineTable => {
+                write!(f, "Convert Table to Inline Table")
             }
         }
     }
