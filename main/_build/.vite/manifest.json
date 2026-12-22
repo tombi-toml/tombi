@@ -150,8 +150,8 @@
       "_index-7xQSF2zI.js"
     ]
   },
-  "_index-Dfj4NHD1.js": {
-    "file": "assets/index-Dfj4NHD1.js",
+  "_index-CsPsf-83.js": {
+    "file": "assets/index-CsPsf-83.js",
     "name": "index",
     "imports": [
       "_web-DCz9_uPG.js",
@@ -591,7 +591,7 @@
     ]
   },
   "src/routes/docs/language-server/code-action.mdx?pick=$css": {
-    "file": "assets/code-action-BQaiEx7Y.js",
+    "file": "assets/code-action-Y-r0SHx9.js",
     "name": "code-action",
     "src": "src/routes/docs/language-server/code-action.mdx?pick=$css",
     "isEntry": true,
@@ -831,14 +831,14 @@
     ]
   },
   "src/routes/layout.tsx?pick=default&pick=$css": {
-    "file": "assets/layout-CnHMcwnI.js",
+    "file": "assets/layout-_AIggNiN.js",
     "name": "layout",
     "src": "src/routes/layout.tsx?pick=default&pick=$css",
     "isEntry": true,
     "isDynamicEntry": true,
     "imports": [
       "_web-DCz9_uPG.js",
-      "_index-Dfj4NHD1.js",
+      "_index-CsPsf-83.js",
       "_components-BRpZPgCn.js",
       "_index-CcAEBGL_.js",
       "_index-7xQSF2zI.js",
@@ -872,7 +872,7 @@
     ]
   },
   "virtual:$vinxi/handler/client": {
-    "file": "assets/client-CpyskFbN.js",
+    "file": "assets/client-_3BUR6c-.js",
     "name": "client",
     "src": "virtual:$vinxi/handler/client",
     "isEntry": true,
@@ -881,7 +881,7 @@
       "_PageHeading-Ckngk6DM.js",
       "_preload-helper-TXE1L53l.js",
       "_index-6OQr06v0.js",
-      "_index-Dfj4NHD1.js",
+      "_index-CsPsf-83.js",
       "_CodeBlock-DcLPlfzH.js",
       "_Highlight-CMhf5ZLw.js",
       "_Table-CZPHGeGB.js",
