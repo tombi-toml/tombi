@@ -2823,39 +2823,9 @@ mod completion_labels {
 
         test_completion_labels! {
             #[tokio::test]
-            async fn nagi_rules_include_filesystem_path_completion(
-                r#"
-                [rules]
-                include = ["not█"]
-                "#,
-                SourcePath(project_root_path().join(
-                    "crates/tombi-lsp/tests/fixtures/nagi-completion/.nagi.toml"
-                )),
-            ) -> Ok([
-                "notes.txt",
-            ]);
-        }
-
-        test_completion_labels! {
-            #[tokio::test]
-            async fn nagi_rules_exclude_filesystem_path_completion(
-                r#"
-                [rules]
-                exclude = ["not█"]
-                "#,
-                SourcePath(project_root_path().join(
-                    "crates/tombi-lsp/tests/fixtures/nagi-completion/.nagi.toml"
-                )),
-            ) -> Ok([
-                "notes.txt",
-            ]);
-        }
-
-        test_completion_labels! {
-            #[tokio::test]
             async fn dot_config_nagi_uses_project_root_for_path_completion(
                 r#"
-                [rules]
+                [sources.main]
                 include = ["not█"]
                 "#,
                 SourcePath(project_root_path().join(
@@ -2868,17 +2838,168 @@ mod completion_labels {
 
         test_completion_labels! {
             #[tokio::test]
-            async fn nagi_workspace_member_config_file_completion(
+            async fn nagi_lineage_output_files_path_completion(
                 r#"
-                [workspace]
-                members = ["member/n█"]
+                [sources.main.lineage]
+                output-files = ["not█"]
                 "#,
                 SourcePath(project_root_path().join(
                     "crates/tombi-lsp/tests/fixtures/nagi-completion/.nagi.toml"
                 )),
             ) -> Ok([
-                "member/nagi.toml",
+                "notes.txt",
             ]);
+        }
+
+        test_completion_labels! {
+            #[tokio::test]
+            async fn nagi_workspace_lineage_output_files_path_completion(
+                r#"
+                [workspace.sources.main.lineage]
+                output-files = ["not█"]
+                "#,
+                SourcePath(project_root_path().join(
+                    "crates/tombi-lsp/tests/fixtures/nagi-completion/.nagi.toml"
+                )),
+            ) -> Ok([
+                "notes.txt",
+            ]);
+        }
+
+        test_completion_labels! {
+            #[tokio::test]
+            async fn nagi_dbt_project_root_directory_completion(
+                r#"
+                [sources.main.dbt]
+                project-root = "█"
+                "#,
+                SourcePath(project_root_path().join(
+                    "crates/tombi-lsp/tests/fixtures/nagi-completion/.nagi.toml"
+                )),
+            ) -> Ok([
+                "dbt_project/",
+                "member/",
+            ]);
+        }
+
+        test_completion_labels! {
+            #[tokio::test]
+            async fn nagi_workspace_dbt_project_root_directory_completion(
+                r#"
+                [workspace.sources.main.dbt]
+                project-root = "█"
+                "#,
+                SourcePath(project_root_path().join(
+                    "crates/tombi-lsp/tests/fixtures/nagi-completion/.nagi.toml"
+                )),
+            ) -> Ok([
+                "dbt_project/",
+                "member/",
+            ]);
+        }
+
+        test_completion_labels! {
+            #[tokio::test]
+            async fn nagi_dbt_target_path_is_relative_to_project_root(
+                r#"
+                [sources.main.dbt]
+                project-root = "dbt_project"
+                target-path = "█"
+                "#,
+                SourcePath(project_root_path().join(
+                    "crates/tombi-lsp/tests/fixtures/nagi-completion/.nagi.toml"
+                )),
+            ) -> Ok([
+                "target/",
+            ]);
+        }
+
+        test_completion_labels! {
+            #[tokio::test]
+            async fn nagi_workspace_dbt_target_path_is_relative_to_project_root(
+                r#"
+                [workspace.sources.main.dbt]
+                project-root = "dbt_project"
+                target-path = "█"
+                "#,
+                SourcePath(project_root_path().join(
+                    "crates/tombi-lsp/tests/fixtures/nagi-completion/.nagi.toml"
+                )),
+            ) -> Ok([
+                "target/",
+            ]);
+        }
+
+        test_completion_labels! {
+            #[tokio::test]
+            async fn dot_config_nagi_dbt_target_path_uses_project_root(
+                r#"
+                [sources.main.dbt]
+                project-root = "dbt_project"
+                target-path = "█"
+                "#,
+                SourcePath(project_root_path().join(
+                    "crates/tombi-lsp/tests/fixtures/nagi-completion/.config/nagi.toml"
+                )),
+            ) -> Ok([
+                "target/",
+            ]);
+        }
+
+        test_completion_labels! {
+            #[tokio::test]
+            async fn nagi_workspace_member_directory_completion(
+                r#"
+                [workspace]
+                members = ["mem█"]
+                "#,
+                SourcePath(project_root_path().join(
+                    "crates/tombi-lsp/tests/fixtures/nagi-completion/.nagi.toml"
+                )),
+            ) -> Ok([
+                "member/",
+            ]);
+        }
+
+        test_completion_labels! {
+            #[tokio::test]
+            async fn nagi_workspace_member_excludes_files(
+                r#"
+                [workspace]
+                members = ["member/█"]
+                "#,
+                SourcePath(project_root_path().join(
+                    "crates/tombi-lsp/tests/fixtures/nagi-completion/.nagi.toml"
+                )),
+            ) -> Ok([]);
+        }
+
+        test_completion_labels! {
+            #[tokio::test]
+            async fn nagi_workspace_exclude_directory_completion(
+                r#"
+                [workspace]
+                exclude = ["mem█"]
+                "#,
+                SourcePath(project_root_path().join(
+                    "crates/tombi-lsp/tests/fixtures/nagi-completion/.nagi.toml"
+                )),
+            ) -> Ok([
+                "member/",
+            ]);
+        }
+
+        test_completion_labels! {
+            #[tokio::test]
+            async fn nagi_removed_rules_include_has_no_path_completion(
+                r#"
+                [rules]
+                include = ["not█"]
+                "#,
+                SourcePath(project_root_path().join(
+                    "crates/tombi-lsp/tests/fixtures/nagi-completion/.nagi.toml"
+                )),
+            ) -> Ok([]);
         }
 
         test_completion_labels! {
