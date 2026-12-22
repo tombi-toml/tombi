@@ -57,12 +57,9 @@ jobs:
             pnpm-workspace.yaml
             .github/workflows/deploy_docs.yml
 
-  deploy:
+  build:
     needs: detect-changes
     if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || needs.detect-changes.outputs.relevant == 'true')
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -196,6 +193,15 @@ jobs:
         with:
           path: "./site"
 
+  # The deployment runs in its own job: deploy-pages looks the artifact up by name without
+  # retrying, and right after the upload in the same job the artifact may not be listed yet.
+  deploy:
+    needs: build
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4.0.5
