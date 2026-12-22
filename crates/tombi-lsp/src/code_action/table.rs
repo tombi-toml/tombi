@@ -122,7 +122,7 @@ impl<'t> Section<'t> {
 /// ```
 ///
 /// After applying "Convert Inline Table to Table" (named "Convert Dotted Keys to Table" when
-/// the key under the cursor is followed by other dotted keys)
+/// the key-value has dotted keys)
 ///
 /// ```toml
 /// [dependencies]
@@ -149,9 +149,9 @@ pub fn inline_table_to_table_code_action(
         section,
     } = section_key_value_at(root, offset)?;
     let inner_keys = inner.keys()?.keys().collect_vec();
-    // The action is named after what the key under the cursor holds: the inline table value
-    // for the last key, or the following dotted keys otherwise.
-    let name = if key_count < inner_keys.len() {
+    // The action is named after the key-value it converts: dotted keys (e.g. `a.b = ...`) or a
+    // key with an inline table value.
+    let name = if inner_keys.len() > 1 {
         CodeActionRefactorRewriteName::DottedKeysToTable
     } else {
         CodeActionRefactorRewriteName::InlineTableToTable
@@ -379,7 +379,7 @@ fn span_touches(span: tombi_text::Span, offset: tombi_text::Offset) -> bool {
 /// ```
 ///
 /// After applying "Convert Table to Inline Table" (named "Convert Table to Dotted Keys" when
-/// the key under the cursor is not the last header key)
+/// the new key-value has dotted keys)
 ///
 /// ```toml
 /// [dependencies]
@@ -404,13 +404,6 @@ pub fn table_to_inline_table_code_action(
     let prefix_len = header_keys
         .iter()
         .position(|key| span_touches(key.syntax().span(), offset))?;
-    // The action is named after what the key under the cursor becomes: an inline table for the
-    // last key, or dotted keys followed by the other keys otherwise.
-    let name = if prefix_len + 1 < header_keys.len() {
-        CodeActionRefactorRewriteName::TableToDottedKeys
-    } else {
-        CodeActionRefactorRewriteName::TableToInlineTable
-    };
 
     // Only the header comments can be carried over to the new key-value.
     let leading_comments = table.header_leading_comments().collect_vec();
@@ -435,6 +428,13 @@ pub fn table_to_inline_table_code_action(
     let key_offset = parent
         .as_ref()
         .map_or(prefix_len, |(_, key_offset)| *key_offset);
+    // The action is named after the key-value it makes: dotted keys (e.g. `a.b = { ... }`) or a
+    // key with an inline table value.
+    let name = if header_keys.len() - key_offset > 1 {
+        CodeActionRefactorRewriteName::TableToDottedKeys
+    } else {
+        CodeActionRefactorRewriteName::TableToInlineTable
+    };
     let mut key_value_line = join_keys(header_keys[key_offset..].iter().copied());
     if key_value_texts.is_empty() {
         key_value_line.push_str(" = {}");

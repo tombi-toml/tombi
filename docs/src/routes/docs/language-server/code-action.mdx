@@ -39,11 +39,12 @@ version = "1.0"
 features = ["derive"]
 ```
 
-The action is named after what the key under the cursor holds before and after the conversion:
+The action is named after the key-value on the other side of the table: dotted keys or an inline table.
 
 | Cursor | Action | Result |
 | --- | --- | --- |
 | `serde` in `serde = { ... }` | Convert Inline Table to Table | `[dependencies.serde]` |
+| `b` in `a.b = { ... }` | Convert Dotted Keys to Table | `[a.b]` |
 | `a` in `a.b = 1` | Convert Dotted Keys to Table | `[a]` with `b = 1` |
 | `ruff` in `[tool.ruff]` | Convert Table to Inline Table | `ruff = { ... }` under `[tool]` |
 | `tool` in `[tool.ruff]` | Convert Table to Dotted Keys | `tool.ruff = { ... }` |
