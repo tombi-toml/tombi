@@ -2910,7 +2910,7 @@ mod completion_labels {
                     "crates/tombi-lsp/tests/fixtures/nagi-completion/.nagi.toml"
                 )),
             ) -> Ok([
-                "target/",
+                "artifacts/",
             ]);
         }
 
@@ -2926,7 +2926,7 @@ mod completion_labels {
                     "crates/tombi-lsp/tests/fixtures/nagi-completion/.nagi.toml"
                 )),
             ) -> Ok([
-                "target/",
+                "artifacts/",
             ]);
         }
 
@@ -2942,7 +2942,7 @@ mod completion_labels {
                     "crates/tombi-lsp/tests/fixtures/nagi-completion/.config/nagi.toml"
                 )),
             ) -> Ok([
-                "target/",
+                "artifacts/",
             ]);
         }
 
