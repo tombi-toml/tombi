@@ -22,6 +22,31 @@ foo = { bar = 1 }
 This conversion is only available when there's a single key-value pair in the structure.
 </Tip>
 
+### Convert between Inline Tables and Tables
+
+Transform between Inline Table format and Table format:
+
+```toml
+# Inline table
+[dependencies]
+serde = { version = "1.0", features = ["derive"] }
+
+# Can be converted to table
+[dependencies]
+
+[dependencies.serde]
+version = "1.0"
+features = ["derive"]
+```
+
+Place the cursor on the key-value of the inline table to convert it to a table,
+or on the table header to convert it back to an inline table.
+
+<Tip>
+These conversions are not available when comments are inside the inline table or table body,
+or when the table has sub-tables.
+</Tip>
+
 ## Configuration
 
 Code actions can be enabled or disabled in your configuration:

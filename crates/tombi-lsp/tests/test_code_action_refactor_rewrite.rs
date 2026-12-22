@@ -96,13 +96,13 @@ mod refactor_rewrite {
             #[tokio::test]
             async fn dotted_keys_to_inline_table(
                 r#"
-            foo.bar█ = 1
-            "#,
+                foo.bar█ = 1
+                "#,
                 Select(CodeActionRefactorRewriteName::DottedKeysToInlineTable),
             ) -> Ok(Some(
                 r#"
-            foo = { bar = 1 }
-            "#
+                foo = { bar = 1 }
+                "#
             ));
         }
 
@@ -110,13 +110,13 @@ mod refactor_rewrite {
             #[tokio::test]
             async fn dotted_keys_to_inline_table_with_comment(
                 r#"
-            foo.bar█ = 1 # comment
-            "#,
+                foo.bar█ = 1 # comment
+                "#,
                 Select(CodeActionRefactorRewriteName::DottedKeysToInlineTable),
             ) -> Ok(Some(
                 r#"
-            foo = { bar = 1 } # comment
-            "#
+                foo = { bar = 1 } # comment
+                "#
             ));
         }
 
@@ -138,13 +138,13 @@ mod refactor_rewrite {
             #[tokio::test]
             async fn inline_table_to_dotted_keys(
                 r#"
-            foo = { bar = █1 }
-            "#,
+                foo = { bar = █1 }
+                "#,
                 Select(CodeActionRefactorRewriteName::InlineTableToDottedKeys),
             ) -> Ok(Some(
                 r#"
-            foo.bar = 1
-            "#
+                foo.bar = 1
+                "#
             ));
         }
 
@@ -152,13 +152,13 @@ mod refactor_rewrite {
             #[tokio::test]
             async fn inline_table_to_dotted_keys_with_comment(
                 r#"
-            foo = { bar = █1 } # comment
-            "#,
+                foo = { bar = █1 } # comment
+                "#,
                 Select(CodeActionRefactorRewriteName::InlineTableToDottedKeys),
             ) -> Ok(Some(
                 r#"
-            foo.bar = 1 # comment
-            "#
+                foo.bar = 1 # comment
+                "#
             ));
         }
 
@@ -166,13 +166,13 @@ mod refactor_rewrite {
             #[tokio::test]
             async fn nested_inline_table_to_dotted_keys_with_comment(
                 r#"
-            foo = { bar█.baz = 1 } # comment
-            "#,
+                foo = { bar█.baz = 1 } # comment
+                "#,
                 Select(CodeActionRefactorRewriteName::InlineTableToDottedKeys),
             ) -> Ok(Some(
                 r#"
-            foo.bar.baz = 1 # comment
-            "#
+                foo.bar.baz = 1 # comment
+                "#
             ));
         }
 
@@ -180,13 +180,13 @@ mod refactor_rewrite {
             #[tokio::test]
             async fn inline_table_array_to_dotted_keys_with_comment(
                 r#"
-            foo = { bar = █[1, 2, 3] } # comment
-            "#,
+                foo = { bar = █[1, 2, 3] } # comment
+                "#,
                 Select(CodeActionRefactorRewriteName::InlineTableToDottedKeys),
             ) -> Ok(Some(
                 r#"
-            foo.bar = [1, 2, 3] # comment
-            "#
+                foo.bar = [1, 2, 3] # comment
+                "#
             ));
         }
 
@@ -194,21 +194,21 @@ mod refactor_rewrite {
             #[tokio::test]
             async fn inline_table_multiline_array_to_dotted_keys_with_comment(
                 r#"
-            foo = { bar = █[
-              1,
-              2,
-              3,
-            ] } # comment
-            "#,
+                foo = { bar = █[
+                1,
+                2,
+                3,
+                ] } # comment
+                "#,
                 Select(CodeActionRefactorRewriteName::InlineTableToDottedKeys),
             ) -> Ok(Some(
                 r#"
-            foo.bar = [
-              1,
-              2,
-              3,
-            ] # comment
-            "#
+                foo.bar = [
+                1,
+                2,
+                3,
+                ] # comment
+                "#
             ));
         }
 
@@ -216,8 +216,9 @@ mod refactor_rewrite {
             #[tokio::test]
             async fn inline_table_has_other_keys(
                 r#"
-            foo = { bar = █1, baz = 2 }
-            "#,
+                foo = { bar = █1, baz = 2 }
+                "#,
+                Select(CodeActionRefactorRewriteName::InlineTableToDottedKeys),
             ) -> Ok(None);
         }
 
@@ -225,8 +226,410 @@ mod refactor_rewrite {
             #[tokio::test]
             async fn inline_table_has_other_keys_with_comment(
                 r#"
-            foo = { bar = █1, baz = 2 } # comment
-            "#,
+                foo = { bar = █1, baz = 2 } # comment
+                "#,
+                Select(CodeActionRefactorRewriteName::InlineTableToDottedKeys),
+            ) -> Ok(None);
+        }
+
+        test_code_action_refactor_rewrite! {
+            #[tokio::test]
+            async fn inline_table_to_table(
+                r#"
+                [dependencies]
+                serde = { version = "1.0", features█ = ["derive"] }
+                "#,
+                Select(CodeActionRefactorRewriteName::InlineTableToTable),
+            ) -> Ok(Some(
+                r#"
+                [dependencies]
+
+                [dependencies.serde]
+                version = "1.0"
+                features = ["derive"]
+                "#
+            ));
+        }
+
+        test_code_action_refactor_rewrite! {
+            #[tokio::test]
+            async fn inline_table_to_table_moves_after_other_key_values(
+                r#"
+                [dependencies]
+                anyhow = "1.0"
+                # serde
+                serde = █{ version = "1.0" } # comment
+                tokio = "1"
+
+                [dev-dependencies]
+                rstest = "0.1"
+                "#,
+                Select(CodeActionRefactorRewriteName::InlineTableToTable),
+            ) -> Ok(Some(
+                r#"
+                [dependencies]
+                anyhow = "1.0"
+                tokio = "1"
+
+                # serde
+                [dependencies.serde] # comment
+                version = "1.0"
+
+                [dev-dependencies]
+                rstest = "0.1"
+                "#
+            ));
+        }
+
+        test_code_action_refactor_rewrite! {
+            #[tokio::test]
+            async fn inline_table_to_table_in_root(
+                r#"
+                name = "tombi"
+                foo█ = { bar = 1 }
+
+                [baz]
+                qux = 2
+                "#,
+                Select(CodeActionRefactorRewriteName::InlineTableToTable),
+            ) -> Ok(Some(
+                r#"
+                name = "tombi"
+
+                [foo]
+                bar = 1
+
+                [baz]
+                qux = 2
+                "#
+            ));
+        }
+
+        test_code_action_refactor_rewrite! {
+            #[tokio::test]
+            async fn inline_table_to_table_in_array_of_tables(
+                r#"
+                [[bin]]
+                name = "tombi"
+                foo = { bar█ = 1 }
+                "#,
+                Select(CodeActionRefactorRewriteName::InlineTableToTable),
+            ) -> Ok(Some(
+                r#"
+                [[bin]]
+                name = "tombi"
+
+                [bin.foo]
+                bar = 1
+                "#
+            ));
+        }
+
+        test_code_action_refactor_rewrite! {
+            #[tokio::test]
+            async fn inline_table_to_table_with_dotted_keys(
+                r#"
+                a.b█ = { c = 1 }
+                "#,
+                Select(CodeActionRefactorRewriteName::InlineTableToTable),
+            ) -> Ok(None);
+        }
+
+        test_code_action_refactor_rewrite! {
+            #[tokio::test]
+            async fn table_to_inline_table(
+                r#"
+                [dependencies]
+                anyhow = "1.0"
+
+                [dependencies.serde█]
+                version = "1.0"
+                features = ["derive"]
+
+                [dev-dependencies]
+                rstest = "0.1"
+                "#,
+                Select(CodeActionRefactorRewriteName::TableToInlineTable),
+            ) -> Ok(Some(
+                r#"
+                [dependencies]
+                anyhow = "1.0"
+                serde = { version = "1.0", features = ["derive"] }
+
+                [dev-dependencies]
+                rstest = "0.1"
+                "#
+            ));
+        }
+
+        test_code_action_refactor_rewrite! {
+            #[tokio::test]
+            async fn table_to_inline_table_at_end_of_document(
+                r#"
+                [dependencies]
+                anyhow = "1.0"
+
+                # serde
+                [dependencies.█serde] # comment
+                version = "1.0"
+                "#,
+                Select(CodeActionRefactorRewriteName::TableToInlineTable),
+            ) -> Ok(Some(
+                r#"
+                [dependencies]
+                anyhow = "1.0"
+                # serde
+                serde = { version = "1.0" } # comment
+                "#
+            ));
+        }
+
+        test_code_action_refactor_rewrite! {
+            #[tokio::test]
+            async fn table_to_inline_table_round_trip(
+                r#"
+                [dependencies]
+                [dependencies.serde█]
+                version = "1.0"
+                "#,
+                Select(CodeActionRefactorRewriteName::TableToInlineTable),
+            ) -> Ok(Some(
+                r#"
+                [dependencies]
+                serde = { version = "1.0" }
+                "#
+            ));
+        }
+
+        test_code_action_refactor_rewrite! {
+            #[tokio::test]
+            async fn table_to_inline_table_into_root(
+                r#"
+                name = "tombi"
+
+                [foo█]
+                bar = 1
+
+                [baz]
+                qux = 2
+                "#,
+                Select(CodeActionRefactorRewriteName::TableToInlineTable),
+            ) -> Ok(Some(
+                r#"
+                name = "tombi"
+                foo = { bar = 1 }
+
+                [baz]
+                qux = 2
+            "#
+            ));
+        }
+
+        test_code_action_refactor_rewrite! {
+            #[tokio::test]
+            async fn table_to_inline_table_into_empty_root(
+                r#"
+                [baz]
+                qux = 2
+
+                [foo█]
+                bar = 1
+                "#,
+                Select(CodeActionRefactorRewriteName::TableToInlineTable),
+            ) -> Ok(Some(
+                r#"
+                foo = { bar = 1 }
+
+                [baz]
+                qux = 2
+                "#
+            ));
+        }
+
+        test_code_action_refactor_rewrite! {
+            #[tokio::test]
+            async fn table_to_inline_table_with_implicit_parent(
+                r#"
+                [tool.ruff█]
+                line-length = 88
+                "#,
+                Select(CodeActionRefactorRewriteName::TableToInlineTable),
+            ) -> Ok(Some(
+                r#"
+                tool.ruff = { line-length = 88 }
+                "#
+            ));
+        }
+
+        test_code_action_refactor_rewrite! {
+            #[tokio::test]
+            async fn table_to_inline_table_in_array_of_tables(
+                r#"
+                [[bin]]
+                name = "a"
+
+                [[bin]]
+                name = "b"
+
+                [bin.foo█]
+                bar = 1
+                "#,
+                Select(CodeActionRefactorRewriteName::TableToInlineTable),
+            ) -> Ok(Some(
+                r#"
+                [[bin]]
+                name = "a"
+
+                [[bin]]
+                name = "b"
+                foo = { bar = 1 }
+                "#
+            ));
+        }
+
+        test_code_action_refactor_rewrite! {
+            #[tokio::test]
+            async fn table_to_inline_table_with_sub_table(
+                r#"
+                [foo█]
+                bar = 1
+
+                [foo.baz]
+                qux = 2
+                "#,
+            ) -> Ok(None);
+        }
+
+        test_code_action_refactor_rewrite! {
+            #[tokio::test]
+            async fn table_to_inline_table_with_preceding_sub_table(
+                r#"
+                [a.b.c]
+                x = 1
+
+                [a.b█]
+                y = 2
+                "#,
+            ) -> Ok(None);
+        }
+
+        test_code_action_refactor_rewrite! {
+            #[tokio::test]
+            async fn table_to_inline_table_with_preceding_sub_array_of_tables(
+                r#"
+                [[a.b.c]]
+                x = 1
+
+                [a.b█]
+                y = 2
+                "#,
+            ) -> Ok(None);
+        }
+
+        test_code_action_refactor_rewrite! {
+            #[tokio::test]
+            async fn table_to_inline_table_with_distant_sub_table(
+                r#"
+                [a█]
+                k = 1
+
+                [c]
+                z = 1
+
+                [a.b]
+                x = 1
+                "#,
+            ) -> Ok(None);
+        }
+
+        test_code_action_refactor_rewrite! {
+            #[tokio::test]
+            async fn table_to_inline_table_in_last_array_of_tables_element(
+                r#"
+                [[a]]
+                [a.b]
+                k = 1
+
+                [[a]]
+                [a.b.c█]
+                y = 1
+                "#,
+                Select(CodeActionRefactorRewriteName::TableToInlineTable),
+            ) -> Ok(Some(
+                r#"
+                [[a]]
+                [a.b]
+                k = 1
+
+                [[a]]
+                b.c = { y = 1 }
+                "#
+            ));
+        }
+
+        test_code_action_refactor_rewrite! {
+            #[tokio::test]
+            async fn table_to_inline_table_ignores_sub_table_of_other_element(
+                r#"
+                [[a]]
+                [a.b█]
+                k = 1
+
+                [[a]]
+                [a.b.c]
+                y = 1
+                "#,
+                Select(CodeActionRefactorRewriteName::TableToInlineTable),
+            ) -> Ok(Some(
+                r#"
+                [[a]]
+                b = { k = 1 }
+                [[a]]
+                [a.b.c]
+                y = 1
+                "#
+            ));
+        }
+
+        test_code_action_refactor_rewrite! {
+            #[tokio::test]
+            async fn table_to_inline_table_after_schema_comment(
+                r#"
+                #:schema ./schema.json
+
+                [foo█]
+                bar = 1
+                "#,
+                Select(CodeActionRefactorRewriteName::TableToInlineTable),
+            ) -> Ok(Some(
+                r#"
+                #:schema ./schema.json
+
+                foo = { bar = 1 }
+                "#
+            ));
+        }
+
+        test_code_action_refactor_rewrite! {
+            #[tokio::test]
+            async fn table_to_inline_table_with_parse_error(
+                r#"
+                [foo█]
+                bar = 1
+
+                [baz
+                "#,
+            ) -> Ok(None);
+        }
+
+        test_code_action_refactor_rewrite! {
+            #[tokio::test]
+            async fn table_to_inline_table_with_inner_comment(
+                r#"
+                [foo█]
+                # comment
+                bar = 1
+                "#,
             ) -> Ok(None);
         }
     }
