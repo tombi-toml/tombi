@@ -151,30 +151,41 @@ pub fn inline_table_to_table_code_action(
     let position = section_key_values
         .iter()
         .position(|kv| kv.span() == key_value.span())?;
-    let last_key_value = section_key_values.last()?;
+    let last_key_value_end = key_value_end(section_key_values.last()?)?;
 
+    // The new table is separated from the surrounding items by blank lines.
     let edits = if position + 1 == section_key_values.len() {
+        let mut new_text = if position == 0 {
+            block
+        } else {
+            format!("\n{block}")
+        };
+        if next_line_has_content(source, block_end) {
+            new_text.push('\n');
+        }
         vec![(
             tombi_text::Span::new(line_start(source, block_start), block_end),
-            if position == 0 && matches!(section, Section::Root(_)) {
-                block
-            } else {
-                format!("\n{block}")
-            },
+            new_text,
         )]
     } else {
+        let removal_start = line_start(source, block_start);
+        let mut removal_end = after_line_break(source, block_end);
+        // Removing a key-value group must not leave two blank lines in a row.
+        let after_blank_line =
+            position == 0 || ends_with_blank_line(&source[..usize::from(removal_start)]);
+        if after_blank_line && !next_line_has_content(source, block_end) {
+            removal_end = after_line_break(source, removal_end);
+        }
+        let mut new_text = format!("\n\n{block}");
+        if next_line_has_content(source, last_key_value_end) {
+            new_text.push('\n');
+        }
         vec![
             (
-                tombi_text::Span::new(
-                    line_start(source, block_start),
-                    after_line_break(source, block_end),
-                ),
+                tombi_text::Span::new(removal_start, removal_end),
                 String::new(),
             ),
-            (
-                tombi_text::Span::empty(last_key_value.span().end),
-                format!("\n\n{block}"),
-            ),
+            (tombi_text::Span::empty(last_key_value_end), new_text),
         ]
     };
 
@@ -269,52 +280,55 @@ pub fn table_to_inline_table_code_action(
         block.push_str(comment.syntax().text());
     }
 
-    // The range removing the table: up to the next header, or the end of the document.
+    // Remove the table with the blank lines before it, so that the blank lines before
+    // the next header (or the end of the document) are kept.
     let next_item_start = root
         .table_or_array_of_tables()
         .map(|item| item.syntax().span().start)
-        .find(|start| *start >= table_span.end);
-    let removal = match next_item_start {
-        Some(next_start) => tombi_text::Span::new(table_span.start, next_start),
-        None => tombi_text::Span::new(
-            tombi_text::Offset::of(source[..usize::from(table_span.start)].trim_end()),
-            tombi_text::Offset::of(source),
-        ),
-    };
+        .find(|start| *start >= table_span.end)
+        .unwrap_or(tombi_text::Offset::of(source));
+    let removal = tombi_text::Span::new(
+        content_end(source, table_span.start),
+        content_end(source, next_item_start),
+    );
 
-    let (insertion_offset, insertion_text) = match section
-        .key_values()
-        .last()
-        .and_then(key_value_end)
-        .or_else(|| section.header_end())
-    {
-        Some(end) => (end, format!("\n{block}")),
-        None => {
-            // A root without key-values: put the key-value before the first header.
-            let first_item_start = root
-                .table_or_array_of_tables()
-                .next()?
-                .syntax()
-                .span()
-                .start;
-            (first_item_start, format!("{block}\n\n"))
+    // The new key-value is separated from the other key-values by a blank line.
+    let (insertion_offset, insertion_text) =
+        match section.key_values().last().and_then(key_value_end) {
+            Some(end) => (end, format!("\n\n{block}")),
+            None => match section.header_end() {
+                Some(end) => (end, format!("\n{block}")),
+                None => {
+                    // A root without key-values: put the key-value before the first header.
+                    let first_item_start = root
+                        .table_or_array_of_tables()
+                        .next()?
+                        .syntax()
+                        .span()
+                        .start;
+                    (first_item_start, format!("{block}\n\n"))
+                }
+            },
+        };
+
+    let edits = if removal.start <= insertion_offset && insertion_offset <= table_span.start {
+        // The key-value goes right where the table was.
+        let mut new_text = format!(
+            "{}{}",
+            &source[tombi_text::Span::new(removal.start, insertion_offset)],
+            insertion_text.trim_end()
+        );
+        if next_line_has_content(source, removal.end) {
+            new_text.push('\n');
         }
-    };
-
-    let edits = if next_item_start.is_none()
-        && removal.start <= insertion_offset
-        && insertion_offset <= table_span.start
-    {
-        // The table is the last item and the key-value goes right before it.
-        vec![(
-            tombi_text::Span::new(insertion_offset, removal.end),
-            insertion_text.trim_end().to_string(),
-        )]
-    } else if insertion_offset == removal.start {
-        vec![(removal, insertion_text)]
+        vec![(removal, new_text)]
     } else if removal.start < insertion_offset && insertion_offset < removal.end {
         return None;
     } else {
+        let mut insertion_text = insertion_text;
+        if next_line_has_content(source, insertion_offset) {
+            insertion_text.push('\n');
+        }
         vec![
             (removal, String::new()),
             (tombi_text::Span::empty(insertion_offset), insertion_text),
@@ -447,6 +461,28 @@ fn key_value_end(key_value: &tombi_ast_syntax::KeyValue<'_>) -> Option<tombi_tex
         .trailing_comment()
         .map(|comment| comment.syntax().span().end)
         .or_else(|| key_value.value().map(|value| value.span().end))
+}
+
+/// The end of the content before `offset`, skipping whitespace and line breaks.
+fn content_end(source: &str, offset: tombi_text::Offset) -> tombi_text::Offset {
+    tombi_text::Offset::of(source[..usize::from(offset)].trim_end())
+}
+
+/// Whether the line after the one ending at `offset` has content, so that a blank line
+/// must be inserted to separate it.
+fn next_line_has_content(source: &str, offset: tombi_text::Offset) -> bool {
+    let next_line_start = usize::from(after_line_break(source, offset));
+    next_line_start > usize::from(offset)
+        && source[next_line_start..]
+            .lines()
+            .next()
+            .is_some_and(|line| !line.trim().is_empty())
+}
+
+/// Whether `text` ends with a blank line (or is empty).
+fn ends_with_blank_line(text: &str) -> bool {
+    let text = text.trim_end_matches([' ', '\t']);
+    text.is_empty() || text.ends_with("\n\n") || text.ends_with("\n\r\n")
 }
 
 /// The start of the line containing `offset` when only indentation precedes it.

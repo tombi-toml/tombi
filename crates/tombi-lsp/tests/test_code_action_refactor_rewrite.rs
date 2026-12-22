@@ -243,7 +243,6 @@ mod refactor_rewrite {
             ) -> Ok(Some(
                 r#"
                 [dependencies]
-
                 [dependencies.serde]
                 version = "1.0"
                 features = ["derive"]
@@ -273,6 +272,58 @@ mod refactor_rewrite {
 
                 # serde
                 [dependencies.serde] # comment
+                version = "1.0"
+
+                [dev-dependencies]
+                rstest = "0.1"
+                "#
+            ));
+        }
+
+        test_code_action_refactor_rewrite! {
+            #[tokio::test]
+            async fn inline_table_to_table_removes_key_value_group(
+                r#"
+                [dependencies]
+                anyhow = "1.0"
+
+                serde = █{ version = "1.0" }
+
+                tokio = "1"
+                [dev-dependencies]
+                rstest = "0.1"
+                "#,
+                Select(CodeActionRefactorRewriteName::InlineTableToTable),
+            ) -> Ok(Some(
+                r#"
+                [dependencies]
+                anyhow = "1.0"
+
+                tokio = "1"
+
+                [dependencies.serde]
+                version = "1.0"
+
+                [dev-dependencies]
+                rstest = "0.1"
+                "#
+            ));
+        }
+
+        test_code_action_refactor_rewrite! {
+            #[tokio::test]
+            async fn inline_table_to_table_before_header_without_blank_line(
+                r#"
+                [dependencies]
+                serde = █{ version = "1.0" }
+                [dev-dependencies]
+                rstest = "0.1"
+                "#,
+                Select(CodeActionRefactorRewriteName::InlineTableToTable),
+            ) -> Ok(Some(
+                r#"
+                [dependencies]
+                [dependencies.serde]
                 version = "1.0"
 
                 [dev-dependencies]
@@ -354,6 +405,7 @@ mod refactor_rewrite {
                 r#"
                 [dependencies]
                 anyhow = "1.0"
+
                 serde = { version = "1.0", features = ["derive"] }
 
                 [dev-dependencies]
@@ -378,8 +430,35 @@ mod refactor_rewrite {
                 r#"
                 [dependencies]
                 anyhow = "1.0"
+
                 # serde
                 serde = { version = "1.0" } # comment
+                "#
+            ));
+        }
+
+        test_code_action_refactor_rewrite! {
+            #[tokio::test]
+            async fn table_to_inline_table_into_parent_before_other_header(
+                r#"
+                [dependencies]
+                anyhow = "1.0"
+                [dev-dependencies]
+                rstest = "0.1"
+
+                [dependencies.serde█]
+                version = "1.0"
+                "#,
+                Select(CodeActionRefactorRewriteName::TableToInlineTable),
+            ) -> Ok(Some(
+                r#"
+                [dependencies]
+                anyhow = "1.0"
+
+                serde = { version = "1.0" }
+
+                [dev-dependencies]
+                rstest = "0.1"
                 "#
             ));
         }
@@ -417,6 +496,7 @@ mod refactor_rewrite {
             ) -> Ok(Some(
                 r#"
                 name = "tombi"
+
                 foo = { bar = 1 }
 
                 [baz]
@@ -482,6 +562,7 @@ mod refactor_rewrite {
 
                 [[bin]]
                 name = "b"
+
                 foo = { bar = 1 }
                 "#
             ));
@@ -584,6 +665,7 @@ mod refactor_rewrite {
                 r#"
                 [[a]]
                 b = { k = 1 }
+
                 [[a]]
                 [a.b.c]
                 y = 1
