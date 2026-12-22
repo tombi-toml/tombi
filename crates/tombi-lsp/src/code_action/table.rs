@@ -189,6 +189,10 @@ pub fn inline_table_to_table_code_action(
         ]
     };
 
+    if !preserves_document_directives(root, &edits) {
+        return None;
+    }
+
     Some(build_code_action(
         CodeActionRefactorRewriteName::InlineTableToTable,
         source,
@@ -335,6 +339,10 @@ pub fn table_to_inline_table_code_action(
         ]
     };
 
+    if !preserves_document_directives(root, &edits) {
+        return None;
+    }
+
     Some(build_code_action(
         CodeActionRefactorRewriteName::TableToInlineTable,
         source,
@@ -394,20 +402,6 @@ fn find_parent_section<'t>(
             }
         }
     }
-    let has_array_of_table_before = |header: &[String]| {
-        items[..target]
-            .iter()
-            .any(|(_, h, is_aot)| *is_aot && h.as_slice() == header)
-    };
-    for prefix_len in 1..header_contents.len() {
-        let prefix = &header_contents[..prefix_len];
-        let has_array_of_table = items
-            .iter()
-            .any(|(_, h, is_aot)| *is_aot && h.as_slice() == prefix);
-        if has_array_of_table && !has_array_of_table_before(prefix) {
-            return None;
-        }
-    }
     let scoped_items = &items[scope.clone()];
 
     // Any other header under the table (e.g. `[a.b.c]` for `[a.b]`) would conflict
@@ -441,6 +435,47 @@ fn find_parent_section<'t>(
     }
 
     Some((Section::Root(*root), 0))
+}
+
+/// Whether applying `edits` keeps the document directives (`#:schema`, `#:tombi`) as they are.
+///
+/// Document directives are read from the comments at the top of the document, so moving
+/// items or comments around may enable or disable them.
+fn preserves_document_directives(
+    root: &tombi_ast_syntax::Root<'_>,
+    edits: &[(tombi_text::Span, String)],
+) -> bool {
+    let source = root.syntax().line_index().text();
+    let mut new_source = source.to_string();
+    for (span, new_text) in edits
+        .iter()
+        .sorted_by_key(|(span, _)| std::cmp::Reverse(span.start))
+    {
+        new_source.replace_range(usize::from(span.start)..usize::from(span.end), new_text);
+    }
+    let parsed = tombi_parser::parse(&new_source);
+
+    document_directive_texts(root) == document_directive_texts(&parsed.root())
+}
+
+fn document_directive_texts(root: &tombi_ast_syntax::Root<'_>) -> Vec<String> {
+    root.dangling_comment_groups()
+        .flat_map(|group| {
+            group
+                .into_comments()
+                .map(|comment| *comment.as_ref())
+                .collect_vec()
+        })
+        .chain(
+            root.first_item_leading_comments()
+                .map(|comment| *comment.as_ref()),
+        )
+        .filter(|comment| {
+            comment.get_document_schema_directive(None).is_some()
+                || comment.get_tombi_document_directive().is_some()
+        })
+        .map(|comment| comment.syntax().text().to_string())
+        .collect()
 }
 
 /// The source text of a key-value without its comments.

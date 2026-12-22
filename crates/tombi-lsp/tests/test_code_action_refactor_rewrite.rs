@@ -694,6 +694,70 @@ mod refactor_rewrite {
 
         test_code_action_refactor_rewrite! {
             #[tokio::test]
+            async fn inline_table_to_table_with_document_directive(
+                r#"
+                #:schema ./schema.json
+                foo█ = { bar = 1 }
+                name = "tombi"
+                "#,
+            ) -> Ok(None);
+        }
+
+        test_code_action_refactor_rewrite! {
+            #[tokio::test]
+            async fn table_to_inline_table_with_document_directive(
+                r#"
+                #:schema ./schema.json
+                [a.b█]
+                x = 1
+
+                [a]
+                y = 2
+                "#,
+            ) -> Ok(None);
+        }
+
+        test_code_action_refactor_rewrite! {
+            #[tokio::test]
+            async fn table_to_inline_table_before_document_directive(
+                r#"
+                #:schema ./schema.json
+                [x]
+                k = 1
+
+                [foo█]
+                bar = 1
+                "#,
+            ) -> Ok(None);
+        }
+
+        test_code_action_refactor_rewrite! {
+            #[tokio::test]
+            async fn table_to_inline_table_ignores_array_of_tables_of_other_element(
+                r#"
+                [[a]]
+                [a.b.c█]
+                y = 1
+
+                [[a]]
+                [[a.b]]
+                x = 2
+                "#,
+                Select(CodeActionRefactorRewriteName::TableToInlineTable),
+            ) -> Ok(Some(
+                r#"
+                [[a]]
+                b.c = { y = 1 }
+
+                [[a]]
+                [[a.b]]
+                x = 2
+                "#
+            ));
+        }
+
+        test_code_action_refactor_rewrite! {
+            #[tokio::test]
             async fn table_to_inline_table_with_parse_error(
                 r#"
                 [foo█]

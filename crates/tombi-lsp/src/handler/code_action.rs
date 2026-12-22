@@ -63,7 +63,8 @@ pub async fn handle_code_action(
     let mut code_actions = Vec::new();
 
     // Moving sections around is only safe when the whole document is understood.
-    if document_source.ast_errors().is_empty() {
+    if document_source.ast_errors().is_empty() && document_source.document_tree_errors().is_empty()
+    {
         if let Some(code_action) = inline_table_to_table_code_action(
             &text_document_uri,
             line_index,
