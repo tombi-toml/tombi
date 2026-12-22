@@ -71,6 +71,7 @@ pub async fn handle_code_action(
             encoding,
             &root,
             offset,
+            toml_version,
         ) {
             code_actions.push(CodeActionResponse::CodeAction(code_action));
         }

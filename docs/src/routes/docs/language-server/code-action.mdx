@@ -24,10 +24,11 @@ This conversion is only available when there's a single key-value pair in the st
 
 ### Convert between Inline Tables and Tables
 
-Transform between Inline Table format and Table format:
+Transform between Inline Table format and Table format.
+The key under the cursor decides which table is converted:
 
 ```toml
-# Inline table
+# Inline table (cursor on `serde`)
 [dependencies]
 serde = { version = "1.0", features = ["derive"] }
 
@@ -38,12 +39,13 @@ version = "1.0"
 features = ["derive"]
 ```
 
-Place the cursor on the key-value of the inline table to convert it to a table,
-or on the table header to convert it back to an inline table.
+On a dotted key, the table ends at the key under the cursor (`a` in `a.b = 1` gives `[a]`).
+On a table header, the key under the cursor becomes the first key of the inline table
+(`ruff` in `[tool.ruff]` gives `ruff = { ... }` under `[tool]`).
 
 <Tip>
 These conversions are not available when comments are inside the inline table or table body,
-or when the table has sub-tables.
+when the table has sub-tables, or when the result would not be valid TOML.
 </Tip>
 
 ## Configuration
