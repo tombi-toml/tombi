@@ -59,7 +59,7 @@ impl FileSearch {
             FileInputType::Project => {
                 log::debug!("searching for TOML files using configured patterns...");
 
-                FileSearch::Files(search_pattern_matched_paths(&root, files_options).await)
+                FileSearch::Files(search_pattern_matched_paths(&root, files_options, None).await)
             }
             FileInputType::Files => {
                 log::debug!("searching for TOML files using user input patterns...");
@@ -78,6 +78,7 @@ impl FileSearch {
                                     exclude: files_options.exclude.clone(),
                                     respect_ignore_files: files_options.respect_ignore_files,
                                 },
+                                Some(root.as_path()),
                             )
                             .await,
                         );
@@ -94,7 +95,12 @@ impl FileSearch {
                             }
                         } else if path.is_dir() {
                             matched_paths.extend(
-                                search_pattern_matched_paths(path, files_options.clone()).await,
+                                search_pattern_matched_paths(
+                                    path,
+                                    files_options.clone(),
+                                    Some(root.as_path()),
+                                )
+                                .await,
                             );
                         } else {
                             matched_paths
@@ -123,14 +129,25 @@ impl FileSearch {
     }
 }
 
+/// Walk `root` for TOML files, matching include and exclude patterns.
+///
+/// `pattern_root` anchors those patterns to the directory that declared them
+/// (the config file's base directory) when that is not the directory being
+/// walked. Pass `None` when the two are the same.
 pub async fn search_pattern_matched_paths<P: AsRef<std::path::Path>>(
     root: P,
     files_options: FilesOptions,
+    pattern_root: Option<&std::path::Path>,
 ) -> Vec<FileSearchEntry> {
     log::debug!("include patterns: {:?}", files_options.include);
     log::debug!("exclude patterns: {:?}", files_options.exclude);
 
-    match WalkDir::new_with_options(root, files_options).walk().await {
+    let mut walk_dir = WalkDir::new_with_options(root, files_options);
+    if let Some(pattern_root) = pattern_root {
+        walk_dir = walk_dir.with_pattern_root(pattern_root);
+    }
+
+    match walk_dir.walk().await {
         Ok(results) => results.into_iter().map(FileSearchEntry::Found).collect(),
         Err(err) => {
             vec![FileSearchEntry::Error(err)]
