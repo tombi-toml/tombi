@@ -1654,7 +1654,7 @@ fn format_default_features_tooltip(default_features: &[String]) -> String {
         "Default Features:\n{}",
         default_features
             .iter()
-            .map(|feature| format!("- {feature:?}"))
+            .map(|feature| format!("  - `{feature}`"))
             .collect::<Vec<_>>()
             .join("\n")
     )

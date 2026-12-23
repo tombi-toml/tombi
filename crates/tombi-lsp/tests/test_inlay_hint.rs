@@ -216,7 +216,7 @@ fn expected_default_features_tooltip(features: &[&str]) -> String {
         "Default Features:\n{}",
         features
             .iter()
-            .map(|feature| format!("- {feature:?}"))
+            .map(|feature| format!("  - `{feature}`"))
             .collect::<Vec<_>>()
             .join("\n")
     )
