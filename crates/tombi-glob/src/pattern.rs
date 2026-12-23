@@ -7,38 +7,71 @@ use fast_glob::glob_match;
 /// If `path` is under `root`, returns a relative path from `root`.
 /// Otherwise returns the full path string.
 pub(crate) fn path_for_patterns<'a>(path: &'a Path, root: &Path) -> Cow<'a, str> {
-    if let Ok(rel_path) = path.strip_prefix(root) {
+    // A path that literally starts with `root` is relative to it as long as
+    // the remainder has no `.` or `..` of its own. This is the walker's hot
+    // path (`./a.toml` under `.`), so keep it free of allocations.
+    if let Ok(rel_path) = path.strip_prefix(root)
+        && !has_dot_components(rel_path)
+    {
         return rel_path.to_string_lossy();
     }
 
     // `path` and `root` may be spelled differently (`sub/x.toml` against
-    // `/project`, or `../x.toml` against `..`). Resolve both against the
-    // current directory before giving up, otherwise a config's patterns are
-    // matched against a path that was never anchored to it.
-    if let (Some(abs_path), Some(abs_root)) = (resolve_path(path), resolve_path(root))
-        && let Ok(rel_path) = abs_path.strip_prefix(&abs_root)
-    {
+    // `/project`, `/project/sub/../x.toml` against `/project`, or
+    // `../x.toml` against `..`). Resolve both before stripping, otherwise a
+    // config's patterns are matched against a path that was never anchored
+    // to it.
+    if let Ok(rel_path) = resolve_path(path).strip_prefix(resolve_path(root)) {
         return rel_path.to_string_lossy().into_owned().into();
     }
 
     path.to_string_lossy()
 }
 
-/// Resolves `path` against the current directory and folds `.` and `..`
-/// components lexically, without touching the filesystem.
-pub(crate) fn resolve_path(path: &Path) -> Option<PathBuf> {
-    let absolute = std::path::absolute(path).ok()?;
-    let mut resolved = PathBuf::new();
-    for component in absolute.components() {
+fn has_dot_components(path: &Path) -> bool {
+    path.components()
+        .any(|component| matches!(component, Component::CurDir | Component::ParentDir))
+}
+
+/// Folds `.` and `..` components lexically, without touching the filesystem.
+///
+/// A leading `..` of a relative path cannot be folded and is kept. Symlinks
+/// are deliberately not resolved: `link/..` folds to the directory holding
+/// `link`, which is how the path reads on the command line.
+fn normalize_lexically(path: &Path) -> PathBuf {
+    let mut normalized = PathBuf::new();
+    for component in path.components() {
         match component {
             Component::CurDir => {}
             Component::ParentDir => {
-                resolved.pop();
+                if matches!(
+                    normalized.components().next_back(),
+                    Some(Component::Normal(_))
+                ) {
+                    normalized.pop();
+                } else if !normalized.has_root() {
+                    normalized.push(component);
+                }
             }
-            component => resolved.push(component),
+            component => normalized.push(component),
         }
     }
-    Some(resolved)
+    normalized
+}
+
+/// Resolves `path` for pattern matching: relative paths are anchored to the
+/// current directory when it is available, and `.` / `..` are folded
+/// lexically either way.
+///
+/// Where there is no current directory (the Wasm build), relative paths stay
+/// relative, so two relative roots still resolve against the same base.
+pub(crate) fn resolve_path(path: &Path) -> PathBuf {
+    let path = if path.is_relative() {
+        std::path::absolute(path).unwrap_or_else(|_| path.to_path_buf())
+    } else {
+        path.to_path_buf()
+    };
+    normalize_lexically(&path)
 }
 
 /// Maps paths found under a walk root to the directory that the include and
@@ -58,7 +91,7 @@ impl PatternAnchor {
     pub(crate) fn new(walk_root: &Path, pattern_root: Option<&Path>) -> Self {
         let resolved = pattern_root
             .filter(|pattern_root| *pattern_root != walk_root)
-            .and_then(|pattern_root| Some((resolve_path(walk_root)?, resolve_path(pattern_root)?)));
+            .map(|pattern_root| (resolve_path(walk_root), resolve_path(pattern_root)));
         Self {
             walk_root: walk_root.to_path_buf(),
             resolved,
@@ -129,6 +162,63 @@ mod tests {
     test_path_for_patterns!(parent_dir_in_path, "sub/deep/../x.toml", "sub", "x.toml");
     test_path_for_patterns!(parent_dir_in_root, "sub/x.toml", "sub/deep/..", "x.toml");
 
+    macro_rules! test_path_for_patterns_absolute {
+        ($name:ident, $path:literal, $root:literal, $expected:literal) => {
+            #[test]
+            fn $name() {
+                assert_eq!(
+                    path_for_patterns(Path::new($path), Path::new($root)),
+                    $expected
+                );
+            }
+        };
+    }
+
+    test_path_for_patterns_absolute!(
+        absolute_parent_dir_in_path,
+        "/project/sub/deep/../s.toml",
+        "/project",
+        "sub/s.toml"
+    );
+    test_path_for_patterns_absolute!(
+        absolute_path_outside_root,
+        "/other/sub/../x.toml",
+        "/project",
+        "/other/sub/../x.toml"
+    );
+    test_path_for_patterns_absolute!(
+        absolute_parent_dir_in_root,
+        "/project/sub/s.toml",
+        "/project/sub/..",
+        "sub/s.toml"
+    );
+
+    macro_rules! test_normalize_lexically {
+        ($name:ident, $path:literal, $expected:literal) => {
+            #[test]
+            fn $name() {
+                assert_eq!(normalize_lexically(Path::new($path)), Path::new($expected));
+            }
+        };
+    }
+
+    test_normalize_lexically!(
+        normalize_inner_parent_dir,
+        "sub/deep/../x.toml",
+        "sub/x.toml"
+    );
+    test_normalize_lexically!(
+        normalize_keeps_leading_parent_dir,
+        "../sub/./x.toml",
+        "../sub/x.toml"
+    );
+    test_normalize_lexically!(
+        normalize_parent_past_relative_start,
+        "sub/../../x.toml",
+        "../x.toml"
+    );
+    test_normalize_lexically!(normalize_parent_at_absolute_root, "/../x.toml", "/x.toml");
+
     macro_rules! test_pattern_anchor {
         ($name:ident, $walk_root:literal, $pattern_root:expr, $path:literal, $expected:literal) => {
             #[test]
@@ -148,6 +238,13 @@ mod tests {
         "sub",
         None,
         "sub/x.toml",
+        "x.toml"
+    );
+    test_pattern_anchor!(
+        anchor_without_pattern_root_cwd,
+        ".",
+        None,
+        "./x.toml",
         "x.toml"
     );
     test_pattern_anchor!(anchor_cwd_walk, ".", Some(""), "./sub/x.toml", "sub/x.toml");
