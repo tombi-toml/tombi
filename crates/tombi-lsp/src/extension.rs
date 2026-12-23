@@ -47,7 +47,13 @@ impl IntoLsp for tombi_extension::InlayHint {
                 }
             }),
             text_edits: None,
-            tooltip: self.tooltip.map(Into::into),
+            tooltip: self.tooltip.map(|value| {
+                tower_lsp_server::gen_lsp_types::MarkupContent {
+                    kind: tower_lsp_server::gen_lsp_types::MarkupKind::Markdown,
+                    value,
+                }
+                .into()
+            }),
             padding_left: self.padding_left,
             padding_right: self.padding_right,
             data: None,
@@ -420,5 +426,37 @@ fn completion_kind(
         Kind::MagicTrigger => CompletionItemKind::Method,
         Kind::CommentDirective => CompletionItemKind::Keyword,
         Kind::File => CompletionItemKind::File,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::IntoLsp as _;
+
+    #[test]
+    fn inlay_hint_tooltip_uses_markdown_markup_content() {
+        let source = "a = 1";
+        let line_index = tombi_text::LineIndex::new(source);
+        let hint = tombi_extension::InlayHint {
+            offset: tombi_text::Offset::new(0),
+            label: " + [\"std\"]".to_string(),
+            kind: Some(tombi_extension::InlayHintKind::TYPE),
+            tooltip: Some("Default Features:\n  - `std`".to_string()),
+            padding_left: Some(true),
+            padding_right: Some(false),
+        };
+
+        let lsp_hint = hint.into_lsp_type(&line_index, tombi_text::EncodingKind::Utf16);
+
+        assert_eq!(
+            lsp_hint.tooltip,
+            Some(
+                tower_lsp_server::gen_lsp_types::MarkupContent {
+                    kind: tower_lsp_server::gen_lsp_types::MarkupKind::Markdown,
+                    value: "Default Features:\n  - `std`".to_string(),
+                }
+                .into()
+            )
+        );
     }
 }
