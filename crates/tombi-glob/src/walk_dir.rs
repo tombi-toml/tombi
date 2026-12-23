@@ -74,10 +74,7 @@ impl WalkDir {
     #[cfg(not(target_family = "wasm"))]
     pub async fn walk(self) -> Result<Vec<PathBuf>, crate::Error> {
         let root_path = &self.root;
-        let pattern_root = self
-            .pattern_root
-            .clone()
-            .unwrap_or_else(|| root_path.to_path_buf());
+        let anchor = crate::pattern::PatternAnchor::new(root_path, self.pattern_root.as_deref());
 
         if !root_path.exists() {
             return Err(crate::Error::RootPathNotFound {
@@ -118,7 +115,7 @@ impl WalkDir {
             let results_clone = Arc::clone(&results);
             let include_patterns = self.options.include.clone().unwrap_or_default();
             let exclude_patterns = self.options.exclude.clone().unwrap_or_default();
-            let pattern_root = pattern_root.clone();
+            let anchor = anchor.clone();
 
             Box::new(move |entry_result| {
                 match entry_result {
@@ -127,8 +124,7 @@ impl WalkDir {
                             && file_type.is_file()
                         {
                             let path = entry.path();
-                            let path_for_patterns =
-                                crate::pattern::path_for_patterns(path, &pattern_root);
+                            let path_for_patterns = anchor.path_for_patterns(path);
 
                             // Check if file matches any include pattern
                             let should_include = include_patterns.is_empty()
@@ -172,7 +168,7 @@ impl WalkDir {
     #[cfg(target_family = "wasm")]
     pub async fn walk(self) -> Result<Vec<PathBuf>, crate::Error> {
         let root_path = self.root;
-        let pattern_root = self.pattern_root.unwrap_or_else(|| root_path.clone());
+        let anchor = crate::pattern::PatternAnchor::new(&root_path, self.pattern_root.as_deref());
         if !tombi_fs::is_file(&root_path) && !tombi_fs::is_dir(&root_path) {
             return Err(crate::Error::RootPathNotFound { path: root_path });
         }
@@ -208,7 +204,7 @@ impl WalkDir {
                     continue;
                 }
 
-                let path_for_patterns = crate::pattern::path_for_patterns(&path, &pattern_root);
+                let path_for_patterns = anchor.path_for_patterns(&path);
                 let should_include = include_patterns.is_empty()
                     || crate::pattern::matches_any_pattern(
                         path_for_patterns.as_ref(),
