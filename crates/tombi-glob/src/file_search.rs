@@ -52,6 +52,10 @@ impl FileSearch {
                 .unwrap_or_else(|| PathBuf::from(".")),
             _ => PathBuf::from("."),
         };
+        // Only a project config anchors its globs to its own directory. A user
+        // or default config has no project directory, so its globs keep
+        // matching against the directory being walked.
+        let pattern_root = (config_level == ConfigLevel::Project).then_some(root.as_path());
         let files_options = config.files.clone().unwrap_or_default();
 
         match FileInputType::from(files) {
@@ -78,7 +82,7 @@ impl FileSearch {
                                     exclude: files_options.exclude.clone(),
                                     respect_ignore_files: files_options.respect_ignore_files,
                                 },
-                                Some(root.as_path()),
+                                None,
                             )
                             .await,
                         );
@@ -98,7 +102,7 @@ impl FileSearch {
                                 search_pattern_matched_paths(
                                     path,
                                     files_options.clone(),
-                                    Some(root.as_path()),
+                                    pattern_root,
                                 )
                                 .await,
                             );
@@ -192,4 +196,59 @@ mod tests {
         };
         assert!(matches!(entries.as_slice(), [FileSearchEntry::Found(path)] if path == &file));
     }
+
+    macro_rules! test_directory_input_exclude {
+        ($name:ident, $config_level:expr, $exclude:literal, $expected:expr) => {
+            #[tokio::test]
+            async fn $name() {
+                let tempdir = tempdir().unwrap();
+                let root = tempdir.path();
+                let config_path = root.join("tombi.toml");
+                fs::write(&config_path, "").unwrap();
+                for name in ["sub/kept.toml", "sub/skip.toml"] {
+                    let path = root.join(name);
+                    fs::create_dir_all(path.parent().unwrap()).unwrap();
+                    fs::write(&path, "key = 1\n").unwrap();
+                }
+                let mut config = Config::default();
+                config.files = Some(FilesOptions {
+                    exclude: Some(vec![$exclude.into()]),
+                    ..Default::default()
+                });
+                let files = [root.join("sub").to_string_lossy().into_owned()];
+
+                let search =
+                    FileSearch::new(&files, &config, Some(&config_path), $config_level).await;
+
+                let FileSearch::Files(entries) = search else {
+                    panic!("directory search must return files");
+                };
+                let mut found = entries
+                    .iter()
+                    .filter_map(|entry| match entry {
+                        FileSearchEntry::Found(path) => path
+                            .file_name()
+                            .map(|name| name.to_string_lossy().into_owned()),
+                        _ => None,
+                    })
+                    .collect::<Vec<_>>();
+                found.sort();
+                let expected: &[&str] = $expected;
+                assert_eq!(found, expected);
+            }
+        };
+    }
+
+    test_directory_input_exclude!(
+        project_config_excludes_relative_to_config_dir,
+        ConfigLevel::Project,
+        "sub/skip.toml",
+        &["kept.toml"]
+    );
+    test_directory_input_exclude!(
+        user_config_excludes_relative_to_walked_dir,
+        ConfigLevel::User,
+        "skip.toml",
+        &["kept.toml"]
+    );
 }
