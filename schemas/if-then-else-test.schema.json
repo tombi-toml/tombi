@@ -3,6 +3,12 @@
   "title": "IfThenElseTest",
   "type": "object",
   "properties": {
+    "conditional-required": {
+      "$ref": "#/definitions/ConditionalRequired"
+    },
+    "conditional-required-open": {
+      "$ref": "#/definitions/ConditionalRequiredOpen"
+    },
     "conditional-table": {
       "anyOf": [
         {
@@ -36,6 +42,58 @@
   },
   "additionalProperties": false,
   "definitions": {
+    "ConditionalRequired": {
+      "description": "if/else が required のみで、additionalProperties を省略している",
+      "type": "object",
+      "properties": {
+        "ppa": {
+          "type": "string"
+        },
+        "uris": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "if": {
+        "required": [
+          "uris"
+        ]
+      },
+      "else": {
+        "required": [
+          "ppa"
+        ]
+      }
+    },
+    "ConditionalRequiredOpen": {
+      "description": "ConditionalRequired の base からも additionalProperties を省略したもの",
+      "type": "object",
+      "properties": {
+        "ppa": {
+          "type": "string"
+        },
+        "uris": {
+          "type": "string"
+        }
+      },
+      "if": {
+        "required": [
+          "uris"
+        ]
+      },
+      "then": {
+        "properties": {
+          "suites": {
+            "type": "string"
+          }
+        }
+      },
+      "else": {
+        "required": [
+          "ppa"
+        ]
+      }
+    },
     "ConditionalTable": {
       "description": "if/then/else: country が USA なら zip code (5桁数字), それ以外なら Canada postal code パターン",
       "type": "object",
