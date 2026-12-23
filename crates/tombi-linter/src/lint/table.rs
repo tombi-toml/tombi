@@ -246,5 +246,85 @@ mod tests {
                 SchemaPath(if_then_else_test_schema_path()),
             ) -> Ok(_)
         }
+
+        // strict mode: a key declared by the base schema is allowed even if `else` only requires it (#2517)
+        test_lint! {
+            #[test]
+            fn test_if_then_else_strict_else_required_key(
+                r#"
+                [conditional-required]
+                ppa = "git-core/ppa"
+                "#,
+                SchemaPath(if_then_else_test_schema_path()),
+            ) -> Ok(_)
+        }
+
+        // strict mode: a key declared by the base schema is allowed even if `if` only requires it (#2517)
+        test_lint! {
+            #[test]
+            fn test_if_then_else_strict_if_required_key(
+                r#"
+                [conditional-required]
+                uris = "https://example.com"
+                "#,
+                SchemaPath(if_then_else_test_schema_path()),
+            ) -> Ok(_)
+        }
+
+        // `else` assertions are still reported
+        test_lint! {
+            #[test]
+            fn test_if_then_else_strict_else_missing_required_key(
+                r#"
+                [conditional-required]
+                "#,
+                SchemaPath(if_then_else_test_schema_path()),
+            ) -> Err([tombi_validator::DiagnosticKind::TableKeyRequired {
+                key: "ppa".to_string(),
+            }])
+        }
+
+        // a key rejected by the base schema is reported once
+        test_lint! {
+            #[test]
+            fn test_if_then_else_strict_undeclared_key(
+                r#"
+                [conditional-required]
+                ppa = "git-core/ppa"
+                unknown = 1
+                "#,
+                SchemaPath(if_then_else_test_schema_path()),
+            ) -> Err([tombi_validator::DiagnosticKind::KeyNotAllowed {
+                key: "unknown".to_string(),
+            }])
+        }
+
+        // strict mode: a key declared only by `then` is allowed
+        test_lint! {
+            #[test]
+            fn test_if_then_else_strict_open_then_declared_key(
+                r#"
+                [conditional-required-open]
+                uris = "https://example.com"
+                suites = "stable"
+                "#,
+                SchemaPath(if_then_else_test_schema_path()),
+            ) -> Ok(_)
+        }
+
+        // strict mode: a key declared nowhere is still warned about, by the base schema only
+        test_lint! {
+            #[test]
+            fn test_if_then_else_strict_open_undeclared_key(
+                r#"
+                [conditional-required-open]
+                ppa = "git-core/ppa"
+                unknown = 1
+                "#,
+                SchemaPath(if_then_else_test_schema_path()),
+            ) -> Diagnostics([
+                { code: "jsonschema/table-strict-additional-keys", level: tombi_diagnostic::Level::WARNING }
+            ])
+        }
     }
 }

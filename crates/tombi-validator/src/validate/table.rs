@@ -327,7 +327,10 @@ async fn validate_table(
             schema_context,
             common_rules,
         )
-        .await;
+        .await
+        // Like the adjacent applicators below, the branches only add constraints:
+        // which keys strict mode allows is decided by this table schema.
+        .or_else(filter_table_strict_additional_diagnostics);
         evaluated_locations.merge_result_keeping_annotations(result)
     } else {
         None
