@@ -172,9 +172,12 @@ pub async fn collect_workspace_diagnostic_targets(backend: &Backend) -> Vec<tomb
 
         let files_options = workspace_config.config.files.clone().unwrap_or_default();
 
-        for matched_path in
-            search_pattern_matched_paths(workspace_config.workspace_folder_path, files_options)
-                .await
+        for matched_path in search_pattern_matched_paths(
+            workspace_config.workspace_folder_path,
+            files_options,
+            None,
+        )
+        .await
         {
             let tombi_glob::FileSearchEntry::Found(path) = matched_path else {
                 continue;

@@ -34,6 +34,14 @@ pub fn is_in_vcs_metadata_dir(path: &Path) -> bool {
 /// WalkDir-like structure for parallel async directory walking
 pub struct WalkDir {
     root: PathBuf,
+    /// Directory that include and exclude globs are anchored to.
+    ///
+    /// This is deliberately not part of [`FilesOptions`]: it is not
+    /// user-facing configuration, it is derived from where the config file was
+    /// found. When the walk root is a subdirectory of the project, patterns
+    /// written in the project's config still have to be matched against the
+    /// project root, not against the directory being walked.
+    pattern_root: Option<PathBuf>,
     options: FilesOptions,
 }
 
@@ -42,6 +50,7 @@ impl WalkDir {
     pub fn new<P: AsRef<Path>>(root: P) -> Self {
         Self {
             root: root.as_ref().to_path_buf(),
+            pattern_root: None,
             options: FilesOptions::default(),
         }
     }
@@ -50,14 +59,25 @@ impl WalkDir {
     pub fn new_with_options<P: AsRef<Path>>(root: P, options: FilesOptions) -> Self {
         Self {
             root: root.as_ref().to_path_buf(),
+            pattern_root: None,
             options,
         }
+    }
+
+    /// Anchor include and exclude globs to `pattern_root` instead of the walk root.
+    pub fn with_pattern_root<P: AsRef<Path>>(mut self, pattern_root: P) -> Self {
+        self.pattern_root = Some(pattern_root.as_ref().to_path_buf());
+        self
     }
 
     /// Walk the directory asynchronously and return matching file paths.
     #[cfg(not(target_family = "wasm"))]
     pub async fn walk(self) -> Result<Vec<PathBuf>, crate::Error> {
         let root_path = &self.root;
+        let pattern_root = self
+            .pattern_root
+            .clone()
+            .unwrap_or_else(|| root_path.to_path_buf());
 
         if !root_path.exists() {
             return Err(crate::Error::RootPathNotFound {
@@ -98,7 +118,7 @@ impl WalkDir {
             let results_clone = Arc::clone(&results);
             let include_patterns = self.options.include.clone().unwrap_or_default();
             let exclude_patterns = self.options.exclude.clone().unwrap_or_default();
-            let root_path = root_path.to_path_buf();
+            let pattern_root = pattern_root.clone();
 
             Box::new(move |entry_result| {
                 match entry_result {
@@ -108,7 +128,7 @@ impl WalkDir {
                         {
                             let path = entry.path();
                             let path_for_patterns =
-                                crate::pattern::path_for_patterns(path, &root_path);
+                                crate::pattern::path_for_patterns(path, &pattern_root);
 
                             // Check if file matches any include pattern
                             let should_include = include_patterns.is_empty()
@@ -152,6 +172,7 @@ impl WalkDir {
     #[cfg(target_family = "wasm")]
     pub async fn walk(self) -> Result<Vec<PathBuf>, crate::Error> {
         let root_path = self.root;
+        let pattern_root = self.pattern_root.unwrap_or_else(|| root_path.clone());
         if !tombi_fs::is_file(&root_path) && !tombi_fs::is_dir(&root_path) {
             return Err(crate::Error::RootPathNotFound { path: root_path });
         }
@@ -187,7 +208,7 @@ impl WalkDir {
                     continue;
                 }
 
-                let path_for_patterns = crate::pattern::path_for_patterns(&path, &root_path);
+                let path_for_patterns = crate::pattern::path_for_patterns(&path, &pattern_root);
                 let should_include = include_patterns.is_empty()
                     || crate::pattern::matches_any_pattern(
                         path_for_patterns.as_ref(),

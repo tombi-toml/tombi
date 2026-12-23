@@ -33,7 +33,7 @@ async fn main() {
     println!("Exclude patterns: {:?}", files_options.exclude);
 
     let start_time = Instant::now();
-    let entries = search_pattern_matched_paths(root, files_options).await;
+    let entries = search_pattern_matched_paths(root, files_options, None).await;
     let duration = start_time.elapsed();
 
     let mut found = 0usize;
