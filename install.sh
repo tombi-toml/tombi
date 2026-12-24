@@ -375,7 +375,7 @@ download_and_install() {
 }
 
 # Version
-LATEST_STABLE_VERSION="1.12.3"
+LATEST_STABLE_VERSION="1.12.4"
 if [ -n "${__SPECIFIED_VERSION}" ]; then
 	VERSION="${__SPECIFIED_VERSION}"
 	print_step "Using specified version: ${VERSION}"
