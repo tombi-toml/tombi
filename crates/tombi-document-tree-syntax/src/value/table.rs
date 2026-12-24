@@ -15,6 +15,9 @@ pub struct Table<'t> {
     symbol_span: tombi_text::Span,
     key_values: tombi_hashmap::IndexMap<Key<'t>, Value<'t>>,
     pub(crate) header_comment_directives: Option<Vec<TombiValueCommentDirective>>,
+    /// Whether the comment directives were written for a descendant, e.g. `a` in
+    /// `a.b = 1 # tombi: ...` or `[a.b] # tombi: ...`.
+    inherits_comment_directives: bool,
     pub(crate) body_comment_directives: Option<Vec<TombiValueCommentDirective>>,
     pub(crate) group_boundary_comment_directives: Option<Vec<TombiValueCommentDirective>>,
 }
@@ -27,6 +30,7 @@ impl<'t> Table<'t> {
             span: tombi_text::Span::default(),
             symbol_span: tombi_text::Span::default(),
             header_comment_directives: None,
+            inherits_comment_directives: false,
             body_comment_directives: None,
             group_boundary_comment_directives: None,
         }
@@ -39,6 +43,7 @@ impl<'t> Table<'t> {
             span: node.syntax().span(),
             symbol_span: node.syntax().span(),
             header_comment_directives: None,
+            inherits_comment_directives: false,
             body_comment_directives: None,
             group_boundary_comment_directives: None,
         }
@@ -56,6 +61,7 @@ impl<'t> Table<'t> {
                 node.span().end,
             ),
             header_comment_directives: None,
+            inherits_comment_directives: false,
             body_comment_directives: None,
             group_boundary_comment_directives: None,
         }
@@ -73,6 +79,7 @@ impl<'t> Table<'t> {
                 node.span().end,
             ),
             header_comment_directives: None,
+            inherits_comment_directives: false,
             body_comment_directives: None,
             group_boundary_comment_directives: None,
         }
@@ -96,6 +103,7 @@ impl<'t> Table<'t> {
             span: node.syntax().span(),
             symbol_span,
             header_comment_directives: None,
+            inherits_comment_directives: false,
             body_comment_directives: None,
             group_boundary_comment_directives: None,
         }
@@ -108,6 +116,7 @@ impl<'t> Table<'t> {
             span: node.syntax().span(),
             symbol_span: node.syntax().span(),
             header_comment_directives: None,
+            inherits_comment_directives: true,
             body_comment_directives: None,
             group_boundary_comment_directives: None,
         }
@@ -120,6 +129,7 @@ impl<'t> Table<'t> {
             span: self.span,
             symbol_span: self.symbol_span,
             header_comment_directives: self.header_comment_directives.clone(),
+            inherits_comment_directives: true,
             body_comment_directives: None,
             group_boundary_comment_directives: None,
         }
@@ -132,6 +142,7 @@ impl<'t> Table<'t> {
             span: tombi_text::Span::new(parent_key.span().start, self.span.end),
             symbol_span: tombi_text::Span::new(parent_key.span().start, self.symbol_span.end),
             header_comment_directives: parent_key.comment_directives.clone(),
+            inherits_comment_directives: true,
             body_comment_directives: None,
             group_boundary_comment_directives: None,
         }
@@ -156,6 +167,13 @@ impl<'t> Table<'t> {
         &self,
     ) -> Option<impl Iterator<Item = &TombiValueCommentDirective> + '_> {
         self.header_comment_directives.as_deref().map(|d| d.iter())
+    }
+
+    /// Returns `true` if the comment directives were written for a descendant
+    /// of this table rather than for the table itself.
+    #[inline]
+    pub fn inherits_comment_directives(&self) -> bool {
+        self.inherits_comment_directives
     }
 
     #[inline]
@@ -230,6 +248,7 @@ impl<'t> Table<'t> {
                 self.kind = other.kind;
                 if let Some(directives) = other.header_comment_directives {
                     self.header_comment_directives = Some(directives);
+                    self.inherits_comment_directives = false;
                 }
                 if let Some(directives) = other.body_comment_directives {
                     self.body_comment_directives = Some(directives);

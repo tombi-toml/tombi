@@ -101,15 +101,19 @@ where
                 (None, vec![])
             };
 
-        crate::validate::handle_unused_type_mismatch_noqa(
-            &mut lint_rules_diagnostics,
-            current_schema,
-            comment_directives
-                .as_deref()
-                .map(|directives| directives.iter()),
-            lint_rules.as_ref().map(|rules| &rules.common),
-            string_value.value_type(),
-        );
+        // A key shares its comment directives with its value, which reports them
+        // when they are unused.
+        if !enable_key_empty_validation {
+            crate::validate::handle_unused_type_mismatch_noqa(
+                &mut lint_rules_diagnostics,
+                current_schema,
+                comment_directives
+                    .as_deref()
+                    .map(|directives| directives.iter()),
+                lint_rules.as_ref().map(|rules| &rules.common),
+                string_value.value_type(),
+            );
+        }
         let result = if let Some(current_schema) = current_schema {
             match current_schema.schema_view.as_ref() {
                 SchemaView::String(string_schema) => {

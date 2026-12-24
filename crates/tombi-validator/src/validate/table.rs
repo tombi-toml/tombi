@@ -141,13 +141,17 @@ impl Validate for tombi_document_tree_syntax::Table<'_> {
             let (lint_rules, mut lint_rules_diagnostics) =
                 get_tombi_table_comment_directive_and_diagnostics(self, accessors).await;
 
-            crate::validate::handle_unused_type_mismatch_noqa(
-                &mut lint_rules_diagnostics,
-                current_schema,
-                self.comment_directives(),
-                lint_rules.as_ref().map(|rules| &rules.common),
-                self.value_type(),
-            );
+            // An inherited directive may be used by the descendant it was written for,
+            // which reports it when it is unused.
+            if !self.inherits_comment_directives() {
+                crate::validate::handle_unused_type_mismatch_noqa(
+                    &mut lint_rules_diagnostics,
+                    current_schema,
+                    self.comment_directives(),
+                    lint_rules.as_ref().map(|rules| &rules.common),
+                    self.value_type(),
+                );
+            }
             let result = if let Some(current_schema) = current_schema {
                 match current_schema.schema_view.as_ref() {
                     SchemaView::Table(table_schema) => {

@@ -575,6 +575,87 @@ test_lint! {
 
 test_lint! {
     #[test]
+    fn test_disabled_type_mismatch_on_dotted_keys_is_used(
+        r#"
+        object_one.foo = "text" # tombi: lint.rules.type-mismatch.disabled = true
+        "#,
+        SchemaPath(schema_path()),
+    ) -> Ok(_)
+}
+
+test_lint! {
+    #[test]
+    fn test_disabled_type_mismatch_on_dotted_keys_with_a_matching_value_is_unused(
+        r#"
+        object_one.foo = 1 # tombi: lint.rules.type-mismatch.disabled = true
+        "#,
+        SchemaPath(schema_path()),
+    ) -> Diagnostics([
+        { code: "comment/unused-noqa", level: tombi_diagnostic::Level::WARNING }
+    ])
+}
+
+test_lint! {
+    #[test]
+    fn test_disabled_type_mismatch_on_table_header_is_used(
+        r#"
+        [object_one.foo] # tombi: lint.rules.type-mismatch.disabled = true
+        "#,
+        SchemaPath(schema_path()),
+    ) -> Ok(_)
+}
+
+test_lint! {
+    #[test]
+    fn test_disabled_type_mismatch_on_table_header_before_its_parent_is_used(
+        r#"
+        [object_one.foo] # tombi: lint.rules.type-mismatch.disabled = true
+
+        [object_one]
+        "#,
+        SchemaPath(schema_path()),
+    ) -> Ok(_)
+}
+
+test_lint! {
+    #[test]
+    fn test_disabled_type_mismatch_on_table_header_with_a_matching_value_is_unused(
+        r#"
+        [object_one] # tombi: lint.rules.type-mismatch.disabled = true
+        foo = 1
+        "#,
+        SchemaPath(schema_path()),
+    ) -> Diagnostics([
+        { code: "comment/unused-noqa", level: tombi_diagnostic::Level::WARNING }
+    ])
+}
+
+test_lint! {
+    #[test]
+    fn test_disabled_type_mismatch_under_property_names_is_used(
+        r#"
+        [property_names_branch]
+        key = 1 # tombi: lint.rules.type-mismatch.disabled = true
+        "#,
+        SchemaPath(schema_path()),
+    ) -> Ok(_)
+}
+
+test_lint! {
+    #[test]
+    fn test_disabled_type_mismatch_under_property_names_with_a_matching_value_is_unused(
+        r#"
+        [property_names_branch]
+        key = "text" # tombi: lint.rules.type-mismatch.disabled = true
+        "#,
+        SchemaPath(schema_path()),
+    ) -> Diagnostics([
+        { code: "comment/unused-noqa", level: tombi_diagnostic::Level::WARNING }
+    ])
+}
+
+test_lint! {
+    #[test]
     fn test_disabled_boolean_enum_does_not_change_one_of_result(
         r#"
         disabled_boolean_enum_branch = false # tombi: lint.rules.enum.disabled = true

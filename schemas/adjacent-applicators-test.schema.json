@@ -254,6 +254,11 @@
       }
     },
     "boolean_schema_branch": true,
+    "property_names_branch": {
+      "type": "object",
+      "propertyNames": { "type": "string" },
+      "additionalProperties": { "type": "string" }
+    },
     "disabled_boolean_const_branch": {
       "oneOf": [
         { "const": true },
