@@ -1,7 +1,6 @@
 use itertools::Itertools;
 use tombi_comment_directive::value::{LocalTimeCommonFormatRules, LocalTimeCommonLintRules};
 use tombi_document_tree_syntax::LocalTime;
-use tombi_document_tree_syntax::ValueImpl;
 use tombi_future::{BoxFuture, Boxable};
 use tombi_schema_store::SchemaView;
 use tombi_severity_level::SeverityLevelDefaultError;
@@ -36,7 +35,6 @@ impl Validate for LocalTime {
                 current_schema,
                 self.comment_directives(),
                 lint_rules.as_ref().map(|rules| &rules.common),
-                self.value_type(),
             );
             let result = if let Some(current_schema) = current_schema {
                 match current_schema.schema_view.as_ref() {

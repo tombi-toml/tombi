@@ -254,6 +254,30 @@
       }
     },
     "boolean_schema_branch": true,
+    "adjacent_ref_type_mismatch": {
+      "type": "string",
+      "allOf": [{ "$ref": "#/properties/object_one/properties/foo" }]
+    },
+    "deprecated_table": {
+      "type": "object",
+      "deprecated": true,
+      "properties": { "foo": { "type": "integer" } }
+    },
+    "date_string": { "type": "string", "format": "date" },
+    "integer_property_names": {
+      "type": "object",
+      "propertyNames": { "type": "integer" },
+      "additionalProperties": { "type": "string" }
+    },
+    "nested_table": {
+      "type": "object",
+      "properties": { "child": { "type": "object" } }
+    },
+    "property_names_branch": {
+      "type": "object",
+      "propertyNames": { "type": "string" },
+      "additionalProperties": { "type": "string" }
+    },
     "disabled_boolean_const_branch": {
       "oneOf": [
         { "const": true },

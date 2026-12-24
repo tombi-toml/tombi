@@ -11,6 +11,9 @@ exclude = [
   # Fixtures of nagi-sql lint tests; `missing` member patterns are intentional.
   "crates/tombi-linter/tests/fixtures/nagi-sql/workspace/nagi.toml",
   "crates/tombi-linter/tests/fixtures/nagi-sql/dot-config/.config/nagi.toml",
+  # Fixtures of nagi-sql navigation tests; they only have the keys the tests need.
+  "crates/tombi-lsp/tests/fixtures/nagi-workspace/**/nagi.toml",
+  "crates/tombi-lsp/tests/fixtures/nagi-workspace-propagation/**/nagi.toml",
 ]
 
 [format]

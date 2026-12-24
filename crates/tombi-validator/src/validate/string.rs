@@ -108,7 +108,6 @@ where
                 .as_deref()
                 .map(|directives| directives.iter()),
             lint_rules.as_ref().map(|rules| &rules.common),
-            string_value.value_type(),
         );
         let result = if let Some(current_schema) = current_schema {
             match current_schema.schema_view.as_ref() {
@@ -219,6 +218,7 @@ where
                     tombi_schema_store::ValueType::OffsetDateTime,
                     format::date_time::validate_format,
                     schema_context,
+                    comment_directives.as_deref(),
                     lint_rules.as_ref(),
                 ),
                 SchemaView::LocalDateTime(_) => validate_string_as_date_format(
@@ -227,6 +227,7 @@ where
                     tombi_schema_store::ValueType::LocalDateTime,
                     format::local_date_time::validate_format,
                     schema_context,
+                    comment_directives.as_deref(),
                     lint_rules.as_ref(),
                 ),
                 SchemaView::LocalDate(_) => validate_string_as_date_format(
@@ -235,6 +236,7 @@ where
                     tombi_schema_store::ValueType::LocalDate,
                     format::date::validate_format,
                     schema_context,
+                    comment_directives.as_deref(),
                     lint_rules.as_ref(),
                 ),
                 SchemaView::LocalTime(_) => validate_string_as_date_format(
@@ -243,6 +245,7 @@ where
                     tombi_schema_store::ValueType::LocalTime,
                     format::local_time::validate_format,
                     schema_context,
+                    comment_directives.as_deref(),
                     lint_rules.as_ref(),
                 ),
                 _ => {
@@ -666,6 +669,7 @@ fn validate_string_as_date_format(
     expected_value_type: tombi_schema_store::ValueType,
     validate_fn: fn(&str) -> bool,
     schema_context: &tombi_schema_store::SchemaContext,
+    comment_directives: Option<&[tombi_ast_syntax::TombiValueCommentDirective]>,
     lint_rules: Option<&StringCommonLintRules>,
 ) -> Result<crate::Valid, crate::Invalid> {
     if !schema_context.has_string_format(string_format) {
@@ -673,6 +677,7 @@ fn validate_string_as_date_format(
             expected_value_type,
             string_value.value_type(),
             ValueImpl::span(string_value),
+            comment_directives,
             lint_rules.map(|rules| &rules.common),
         );
     }

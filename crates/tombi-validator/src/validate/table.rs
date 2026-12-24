@@ -1,7 +1,6 @@
 use itertools::Itertools;
 use tombi_accessor::MarkdownSchemaAccessors;
 use tombi_comment_directive::value::TableCommonLintRules;
-use tombi_document_tree_syntax::ValueImpl;
 use tombi_future::{BoxFuture, Boxable};
 use tombi_hashmap::HashMap;
 use tombi_schema_store::{Accessor, CompositeSchema, CurrentSchema, SchemaAccessor, SchemaView};
@@ -146,7 +145,6 @@ impl Validate for tombi_document_tree_syntax::Table<'_> {
                 current_schema,
                 self.comment_directives(),
                 lint_rules.as_ref().map(|rules| &rules.common),
-                self.value_type(),
             );
             let result = if let Some(current_schema) = current_schema {
                 match current_schema.schema_view.as_ref() {
@@ -1058,7 +1056,9 @@ async fn validate_table(
         }
     }
 
-    if total_diagnostics.is_empty() && table_schema.deprecation.is_some() {
+    if crate::validate::has_no_reportable_diagnostics(&total_diagnostics)
+        && table_schema.deprecation.is_some()
+    {
         handle_deprecated(
             &mut total_diagnostics,
             table_schema.deprecation.as_ref(),
