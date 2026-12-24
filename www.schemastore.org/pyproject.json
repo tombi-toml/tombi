@@ -845,8 +845,20 @@
     "tool": {
       "type": "object",
       "additionalProperties": {
-        "type": "object",
-        "additionalProperties": true
+        "anyOf": [
+          {
+            "type": "object",
+            "additionalProperties": true
+          },
+          {
+            "description": "An array of tables, e.g. `[[tool.dynamic-metadata]]`",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          }
+        ]
       },
       "title": "Tool-specific configuration",
       "description": "Every tool that is used by the project can have users specify configuration data as long as they use a sub-table within `[tool]`. Generally a project can use the subtable `tool.$NAME` if, and only if, they own the entry for `$NAME` in the Cheeseshop/PyPI.",
@@ -892,6 +904,11 @@
           "$ref": "https://www.schemastore.org/partial-inwards.json",
           "title": "Architecture Linter",
           "description": "Architecture linter for Python: layers, bounded contexts and package shapes.\nhttps://sircypkowskyy.github.io/inwards/guides/configuration/"
+        },
+        "isort": {
+          "$ref": "https://www.schemastore.org/partial-isort.json",
+          "title": "Import Sorter",
+          "description": "A Python utility to sort imports."
         },
         "mypy": {
           "$ref": "https://www.schemastore.org/partial-mypy.json",
