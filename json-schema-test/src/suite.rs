@@ -14,6 +14,17 @@ pub const SUITE_COMMIT: &str = include_str!("SUITE_PIN");
 
 const SUITE_ARCHIVE_URL: &str = "https://github.com/json-schema-org/JSON-Schema-Test-Suite/archive";
 
+/// Repository that json-schema.org serves the official metaschemas from.
+const METASCHEMA_BASE_URL: &str =
+    "https://raw.githubusercontent.com/json-schema-org/json-schema-spec";
+
+/// Path prefix of each draft on json-schema.org and its pinned json-schema-spec commit.
+const METASCHEMA_COMMITS: &[(&str, &str)] = &[
+    ("draft-07/", "20a3fee852db88519dcb3bb329b7a872ebad8953"),
+    ("draft/2019-09/", "c8eb3d320f60eca7cfb18da25337a426ceb40eaa"),
+    ("draft/2020-12/", "601a66c8b0f25246bf0e1fb488c5b5f030a79b72"),
+];
+
 pub fn suite_commit() -> &'static str {
     SUITE_COMMIT.trim()
 }
@@ -117,11 +128,11 @@ fn ensure_official_metaschemas() -> Result<()> {
             fs::create_dir_all(parent)
                 .with_context(|| format!("failed to create metaschema dir {}", parent.display()))?;
         }
-        let download_uri = canonical_metaschema_download_uri(uri);
+        let download_uri = metaschema_download_uri(uri)?;
         let status = Command::new("curl")
             .args(["-fsSL", "-o"])
             .arg(&path)
-            .arg(download_uri.as_ref())
+            .arg(&download_uri)
             .status()
             .context("failed to spawn curl; install curl to fetch metaschemas")?;
         if !status.success() {
@@ -131,11 +142,18 @@ fn ensure_official_metaschemas() -> Result<()> {
     Ok(())
 }
 
-fn canonical_metaschema_download_uri(uri: &str) -> std::borrow::Cow<'_, str> {
-    if let Some(path) = uri.strip_prefix("http://json-schema.org/") {
-        return std::borrow::Cow::Owned(format!("https://json-schema.org/{path}"));
-    }
-    std::borrow::Cow::Borrowed(uri)
+/// The metaschemas are downloaded from GitHub because json-schema.org rejects
+/// requests from GitHub Actions runners (403).
+fn metaschema_download_uri(uri: &str) -> Result<String> {
+    uri.strip_prefix("https://json-schema.org/")
+        .or_else(|| uri.strip_prefix("http://json-schema.org/"))
+        .and_then(|path| {
+            METASCHEMA_COMMITS.iter().find_map(|(draft, commit)| {
+                let file = path.strip_prefix(draft)?;
+                Some(format!("{METASCHEMA_BASE_URL}/{commit}/{file}.json"))
+            })
+        })
+        .with_context(|| format!("not an official metaschema URI: {uri}"))
 }
 
 fn cache_file_path_for_uri(cache_root: &Path, uri: &str) -> PathBuf {

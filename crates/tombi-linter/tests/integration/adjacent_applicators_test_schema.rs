@@ -656,6 +656,77 @@ test_lint! {
 
 test_lint! {
     #[test]
+    fn test_disabled_type_mismatch_in_adjacent_all_of_is_used(
+        r#"
+        adjacent_ref_type_mismatch = "text" # tombi: lint.rules.type-mismatch.disabled = true
+        "#,
+        SchemaPath(schema_path()),
+    ) -> Ok(_)
+}
+
+test_lint! {
+    #[test]
+    fn test_disabled_type_mismatch_on_string_for_date_schema_is_used(
+        r#"
+        date_string = "2024-01-15" # tombi: lint.rules.type-mismatch.disabled = true
+        "#,
+        SchemaPath(schema_path()),
+    ) -> Ok(_)
+}
+
+test_lint! {
+    #[test]
+    fn test_disabled_type_mismatch_on_date_for_date_schema_is_unused(
+        r#"
+        date_string = 2024-01-15 # tombi: lint.rules.type-mismatch.disabled = true
+        "#,
+        SchemaPath(schema_path()),
+    ) -> Diagnostics([
+        { code: "comment/unused-noqa", level: tombi_diagnostic::Level::WARNING }
+    ])
+}
+
+test_lint! {
+    #[test]
+    fn test_disabled_type_mismatch_used_only_by_the_key_is_used(
+        r#"
+        [integer_property_names]
+        key = "text" # tombi: lint.rules.type-mismatch.disabled = true
+        "#,
+        SchemaPath(schema_path()),
+    ) -> Ok(_)
+}
+
+test_lint! {
+    #[test]
+    fn test_disabled_type_mismatch_in_table_body_after_its_child_is_unused(
+        r#"
+        [nested_table.child]
+
+        [nested_table]
+        # tombi: lint.rules.type-mismatch.disabled = true
+        "#,
+        SchemaPath(schema_path()),
+    ) -> Diagnostics([
+        { code: "comment/unused-noqa", level: tombi_diagnostic::Level::WARNING }
+    ])
+}
+
+test_lint! {
+    #[test]
+    fn test_used_type_mismatch_directive_keeps_deprecated_warning_of_parent(
+        r#"
+        [deprecated_table]
+        foo = "text" # tombi: lint.rules.type-mismatch.disabled = true
+        "#,
+        SchemaPath(schema_path()),
+    ) -> Diagnostics([
+        { code: "jsonschema/deprecated", level: tombi_diagnostic::Level::WARNING }
+    ])
+}
+
+test_lint! {
+    #[test]
     fn test_disabled_boolean_enum_does_not_change_one_of_result(
         r#"
         disabled_boolean_enum_branch = false # tombi: lint.rules.enum.disabled = true

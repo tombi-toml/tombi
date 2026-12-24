@@ -92,7 +92,9 @@ where
             total_diagnostics.extend(merge_branch_diagnostics(branch_diagnostics));
         }
 
-        if total_diagnostics.is_empty() && all_of_schema.deprecation.is_some() {
+        if crate::validate::has_no_reportable_diagnostics(&total_diagnostics)
+            && all_of_schema.deprecation.is_some()
+        {
             handle_deprecated(
                 &mut total_diagnostics,
                 all_of_schema.deprecation.as_ref(),
