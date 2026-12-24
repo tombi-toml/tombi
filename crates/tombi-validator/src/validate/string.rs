@@ -85,7 +85,7 @@ where
             (None, vec![])
         };
 
-        let (lint_rules, lint_rules_diagnostics) =
+        let (lint_rules, mut lint_rules_diagnostics) =
             if !enable_key_empty_validation || current_schema.is_some() {
                 get_tombi_key_table_value_rules_and_diagnostics::<
                     StringCommonFormatRules,
@@ -101,6 +101,15 @@ where
                 (None, vec![])
             };
 
+        crate::validate::handle_unused_type_mismatch_noqa(
+            &mut lint_rules_diagnostics,
+            current_schema,
+            comment_directives
+                .as_deref()
+                .map(|directives| directives.iter()),
+            lint_rules.as_ref().map(|rules| &rules.common),
+            string_value.value_type(),
+        );
         let result = if let Some(current_schema) = current_schema {
             match current_schema.schema_view.as_ref() {
                 SchemaView::String(string_schema) => {

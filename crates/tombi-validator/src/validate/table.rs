@@ -1,6 +1,7 @@
 use itertools::Itertools;
 use tombi_accessor::MarkdownSchemaAccessors;
 use tombi_comment_directive::value::TableCommonLintRules;
+use tombi_document_tree_syntax::ValueImpl;
 use tombi_future::{BoxFuture, Boxable};
 use tombi_hashmap::HashMap;
 use tombi_schema_store::{Accessor, CompositeSchema, CurrentSchema, SchemaAccessor, SchemaView};
@@ -137,9 +138,16 @@ impl Validate for tombi_document_tree_syntax::Table<'_> {
                     .await;
             }
 
-            let (lint_rules, lint_rules_diagnostics) =
+            let (lint_rules, mut lint_rules_diagnostics) =
                 get_tombi_table_comment_directive_and_diagnostics(self, accessors).await;
 
+            crate::validate::handle_unused_type_mismatch_noqa(
+                &mut lint_rules_diagnostics,
+                current_schema,
+                self.comment_directives(),
+                lint_rules.as_ref().map(|rules| &rules.common),
+                self.value_type(),
+            );
             let result = if let Some(current_schema) = current_schema {
                 match current_schema.schema_view.as_ref() {
                     SchemaView::Table(table_schema) => {

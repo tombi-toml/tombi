@@ -1,5 +1,6 @@
 use itertools::Itertools;
 use tombi_comment_directive::value::ArrayCommonLintRules;
+use tombi_document_tree_syntax::ValueImpl;
 use tombi_future::{BoxFuture, Boxable};
 use tombi_schema_store::{CurrentSchema, SchemaView};
 use tombi_severity_level::SeverityLevelDefaultError;
@@ -46,9 +47,16 @@ impl Validate for tombi_document_tree_syntax::Array<'_> {
                     .await;
             }
 
-            let (lint_rules, lint_rules_diagnostics) =
+            let (lint_rules, mut lint_rules_diagnostics) =
                 get_tombi_array_comment_directive_and_diagnostics(self, accessors).await;
 
+            crate::validate::handle_unused_type_mismatch_noqa(
+                &mut lint_rules_diagnostics,
+                current_schema,
+                self.comment_directives(),
+                lint_rules.as_ref().map(|rules| &rules.common),
+                self.value_type(),
+            );
             let result = if let Some(current_schema) = current_schema {
                 match current_schema.schema_view.as_ref() {
                     SchemaView::Array(array_schema) => {
