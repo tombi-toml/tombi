@@ -319,6 +319,80 @@ pub fn handle_deprecated_value<'a, T>(
     }
 }
 
+/// Report an unused `type-mismatch` comment directive: the value's type matched
+/// the schema, so a directive that disables the rule did nothing.
+pub(crate) fn handle_unused_type_mismatch_noqa<'a>(
+    diagnostics: &mut Vec<tombi_diagnostic::Diagnostic>,
+    current_schema: Option<&tombi_schema_store::CurrentSchema<'_>>,
+    comment_directives: Option<
+        impl IntoIterator<Item = &'a tombi_ast_syntax::TombiValueCommentDirective> + 'a,
+    >,
+    common_rules: Option<&tombi_comment_directive::value::CommonLintRules>,
+    value_type: tombi_document_tree_syntax::ValueType,
+) {
+    let Some(current_schema) = current_schema else {
+        return;
+    };
+    if !schema_accepts_value_type(current_schema, value_type) {
+        return;
+    }
+    if common_rules
+        .and_then(|rules| rules.type_mismatch.as_ref())
+        .and_then(|rules| rules.disabled)
+        .unwrap_or_default()
+    {
+        handle_unused_noqa(
+            diagnostics,
+            comment_directives,
+            common_rules,
+            "type-mismatch",
+        );
+    }
+}
+
+/// Whether the schema accepts the value's type, i.e. whether the type check for
+/// this value can succeed. Mirrors the instance matching in
+/// [`project_current_schema_for_value`].
+fn schema_accepts_value_type(
+    current_schema: &tombi_schema_store::CurrentSchema<'_>,
+    value_type: tombi_document_tree_syntax::ValueType,
+) -> bool {
+    use tombi_document_tree_syntax::ValueType;
+    use tombi_schema_store::SchemaView;
+
+    let schema_view = current_schema.schema_view.as_ref();
+    // An unconstrained schema accepts every value, so the type check can never
+    // fail under it: `true`, `false` and `{}` all report `Anything`/`Nothing`
+    // here and all leave a `type-mismatch` directive unused.
+    if matches!(
+        schema_view,
+        SchemaView::Anything(_) | SchemaView::Nothing(_)
+    ) {
+        return true;
+    }
+
+    match value_type {
+        ValueType::Incomplete => true,
+        ValueType::Boolean => matches!(schema_view, SchemaView::Boolean(_)),
+        ValueType::Integer => matches!(schema_view, SchemaView::Integer(_) | SchemaView::Float(_)),
+        ValueType::Float => matches!(schema_view, SchemaView::Float(_)),
+        ValueType::String => matches!(
+            schema_view,
+            SchemaView::String(_)
+                | SchemaView::LocalDate(_)
+                | SchemaView::LocalDateTime(_)
+                | SchemaView::LocalTime(_)
+                | SchemaView::OffsetDateTime(_)
+        ),
+        ValueType::OffsetDateTime => matches!(schema_view, SchemaView::OffsetDateTime(_)),
+        ValueType::LocalDateTime => matches!(schema_view, SchemaView::LocalDateTime(_)),
+        ValueType::LocalDate => matches!(schema_view, SchemaView::LocalDate(_)),
+        ValueType::LocalTime => matches!(schema_view, SchemaView::LocalTime(_)),
+        ValueType::Array => matches!(schema_view, SchemaView::Array(_)),
+        ValueType::Table => matches!(schema_view, SchemaView::Table(_)),
+    }
+}
+
 #[allow(clippy::result_large_err)]
 fn handle_type_mismatch(
     expected: tombi_schema_store::ValueType,

@@ -253,6 +253,7 @@
         ]
       }
     },
+    "boolean_schema_branch": true,
     "disabled_boolean_const_branch": {
       "oneOf": [
         { "const": true },
