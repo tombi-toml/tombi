@@ -1545,7 +1545,7 @@ fn declared_dialect(value: &tombi_json::ValueNode) -> Option<crate::JsonSchemaDi
         .as_object()
         .and_then(|object| object.get("$schema"))
         .and_then(tombi_json::ValueNode::as_str)
-        .and_then(|dialect_uri| crate::JsonSchemaDialect::try_from(dialect_uri).ok())
+        .and_then(|dialect_uri| dialect_uri.parse::<crate::JsonSchemaDialect>().ok())
 }
 
 async fn resolve_pointer_current_schema(

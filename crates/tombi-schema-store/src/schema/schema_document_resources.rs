@@ -130,7 +130,7 @@ async fn root_schema_context(
     else {
         return (None, false);
     };
-    if let Ok(dialect) = JsonSchemaDialect::try_from(schema_uri) {
+    if let Ok(dialect) = schema_uri.parse::<JsonSchemaDialect>() {
         return (Some(dialect), false);
     }
 
@@ -152,7 +152,7 @@ async fn root_schema_context(
     let dialect = metaschema
         .get("$schema")
         .and_then(tombi_json::ValueNode::as_str)
-        .and_then(|schema| JsonSchemaDialect::try_from(schema).ok());
+        .and_then(|schema| schema.parse::<JsonSchemaDialect>().ok());
     let validation_vocabulary_disabled =
         validation_vocabulary_is_disabled_in_object(&metaschema, dialect);
     (dialect, validation_vocabulary_disabled)
@@ -286,7 +286,7 @@ fn collect_schema_resources_from_value(
             object
                 .get("$schema")
                 .and_then(tombi_json::ValueNode::as_str)
-                .and_then(|uri| JsonSchemaDialect::try_from(uri).ok())
+                .and_then(|uri| uri.parse::<JsonSchemaDialect>().ok())
         })
         .flatten()
         .or(inherited_dialect);
