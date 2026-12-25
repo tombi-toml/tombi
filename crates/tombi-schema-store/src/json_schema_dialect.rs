@@ -27,10 +27,10 @@ impl TryFrom<&Uri> for JsonSchemaDialect {
     }
 }
 
-impl TryFrom<&str> for JsonSchemaDialect {
-    type Error = ();
+impl std::str::FromStr for JsonSchemaDialect {
+    type Err = ();
 
-    fn try_from(uri: &str) -> Result<Self, Self::Error> {
+    fn from_str(uri: &str) -> Result<Self, Self::Err> {
         let url: Uri = uri.parse().map_err(|_| ())?;
         Self::try_from(&url)
     }
@@ -53,7 +53,7 @@ mod tests {
     #[test]
     fn from_str_draft_07_http() {
         assert_eq!(
-            JsonSchemaDialect::try_from("http://json-schema.org/draft-07/schema#"),
+            "http://json-schema.org/draft-07/schema#".parse(),
             Ok(JsonSchemaDialect::Draft07),
         );
     }
@@ -61,7 +61,7 @@ mod tests {
     #[test]
     fn from_str_draft_07_https_no_fragment() {
         assert_eq!(
-            JsonSchemaDialect::try_from("https://json-schema.org/draft-07/schema"),
+            "https://json-schema.org/draft-07/schema".parse(),
             Ok(JsonSchemaDialect::Draft07),
         );
     }
@@ -69,7 +69,7 @@ mod tests {
     #[test]
     fn from_str_draft_2019_09() {
         assert_eq!(
-            JsonSchemaDialect::try_from("https://json-schema.org/draft/2019-09/schema"),
+            "https://json-schema.org/draft/2019-09/schema".parse(),
             Ok(JsonSchemaDialect::Draft2019_09),
         );
     }
@@ -77,7 +77,7 @@ mod tests {
     #[test]
     fn from_str_draft_2020_12() {
         assert_eq!(
-            JsonSchemaDialect::try_from("https://json-schema.org/draft/2020-12/schema"),
+            "https://json-schema.org/draft/2020-12/schema".parse(),
             Ok(JsonSchemaDialect::Draft2020_12),
         );
     }
@@ -85,7 +85,7 @@ mod tests {
     #[test]
     fn from_str_unknown_host() {
         assert_eq!(
-            JsonSchemaDialect::try_from("https://example.com/draft-07/schema"),
+            "https://example.com/draft-07/schema".parse::<JsonSchemaDialect>(),
             Err(()),
         );
     }
@@ -93,14 +93,14 @@ mod tests {
     #[test]
     fn from_str_unknown_path() {
         assert_eq!(
-            JsonSchemaDialect::try_from("https://json-schema.org/draft-04/schema"),
+            "https://json-schema.org/draft-04/schema".parse::<JsonSchemaDialect>(),
             Err(()),
         );
     }
 
     #[test]
     fn from_str_invalid_uri() {
-        assert_eq!(JsonSchemaDialect::try_from("not a uri"), Err(()));
+        assert_eq!("not a uri".parse::<JsonSchemaDialect>(), Err(()));
     }
 
     #[test]

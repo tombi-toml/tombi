@@ -150,9 +150,7 @@ impl DocumentSchema {
         let dialect = object
             .get("$schema")
             .and_then(|value| match value {
-                tombi_json::ValueNode::String(s) => {
-                    JsonSchemaDialect::try_from(s.value.as_str()).ok()
-                }
+                tombi_json::ValueNode::String(s) => s.value.parse::<JsonSchemaDialect>().ok(),
                 _ => None,
             })
             .or(inherited_dialect);
