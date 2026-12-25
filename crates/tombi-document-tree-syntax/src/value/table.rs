@@ -565,6 +565,9 @@ impl<'t> IntoDocumentTreeWithContext<'t, crate::Table<'t>> for tombi_ast_syntax:
                         comment_group,
                     ) => {
                         for comment in comment_group.comments() {
+                            if let Err(error) = crate::support::comment::try_new_comment(&comment) {
+                                errors.push(error);
+                            }
                             if let Some(comment_directive) = comment.get_tombi_value_directive() {
                                 group_boundary_comment_directives.push(comment_directive);
                             }
@@ -689,6 +692,9 @@ impl<'t> IntoDocumentTreeWithContext<'t, Table<'t>> for tombi_ast_syntax::ArrayO
                         comment_group,
                     ) => {
                         for comment in comment_group.comments() {
+                            if let Err(error) = crate::support::comment::try_new_comment(&comment) {
+                                errors.push(error);
+                            }
                             if let Some(comment_directive) = comment.get_tombi_value_directive() {
                                 group_boundary_comment_directives.push(comment_directive);
                             }
@@ -934,6 +940,9 @@ impl<'t> IntoDocumentTreeWithContext<'t, crate::Value<'t>> for tombi_ast_syntax:
             match group {
                 tombi_ast_syntax::DanglingCommentGroupOr::DanglingCommentGroup(comment_group) => {
                     for comment in comment_group.comments() {
+                        if let Err(error) = crate::support::comment::try_new_comment(&comment) {
+                            errors.push(error);
+                        }
                         if let Some(comment_directive) = comment.get_tombi_value_directive() {
                             group_boundary_comment_directives.push(comment_directive);
                         }

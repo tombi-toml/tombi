@@ -206,6 +206,52 @@ mod test {
 
     test_deserialize! {
         #[test]
+        fn comment_after_key_values_with_control_character(
+            "key = 1\n# \u{1}"
+        ) -> Err([
+            ("invalid comment: invalid control character in input", ((1, 0), (1, 3)))
+        ])
+    }
+
+    test_deserialize! {
+        #[test]
+        fn comment_after_table_key_values_with_control_character(
+            "[table]\nkey = 1\n# \u{7f}"
+        ) -> Err([
+            ("invalid comment: invalid control character in input", ((2, 0), (2, 3)))
+        ])
+    }
+
+    test_deserialize! {
+        #[test]
+        fn comment_after_array_of_table_key_values_with_control_character(
+            "[[table]]\nkey = 1\n# \u{1f}"
+        ) -> Err([
+            ("invalid comment: invalid control character in input", ((2, 0), (2, 3)))
+        ])
+    }
+
+    test_deserialize! {
+        #[test]
+        fn comment_between_array_values_with_control_character(
+            "array = [\n  1,\n\n  # \u{0}\n\n  2,\n]"
+        ) -> Err([
+            ("invalid comment: invalid control character in input", ((3, 2), (3, 5)))
+        ])
+    }
+
+    test_deserialize! {
+        #[test]
+        fn comment_between_inline_table_key_values_with_control_character(
+            "table = {\n  a = 1,\n\n  # \u{1}\n\n  b = 2,\n}",
+            tombi_toml_version::TomlVersion::V1_1_0
+        ) -> Err([
+            ("invalid comment: invalid control character in input", ((3, 2), (3, 5)))
+        ])
+    }
+
+    test_deserialize! {
+        #[test]
         fn key_values(
             r#"
             key = "value"
