@@ -1,6 +1,6 @@
 mod cached;
 mod error;
-pub use cached::CachedHttpClient;
+pub use cached::{CachedHttpClient, get_http_cache_file_path};
 pub use error::FetchError;
 
 use bytes::Bytes;

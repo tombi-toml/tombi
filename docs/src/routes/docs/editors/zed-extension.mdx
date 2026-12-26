@@ -71,11 +71,13 @@ You can set offline mode in the Zed settings file.
 ## Troubleshooting
 
 Zed v1.1.6 and later include a workaround for background type definition requests that could open unwanted `lsp edit` tabs.
-If you still encounter this behavior, you can temporarily disable Tombi's Go to Type Definition feature in `tombi.toml`:
+If you still encounter this behavior, you can stop Tombi from creating files for remote schemas in `tombi.toml`:
 
 ```toml
 [lsp]
-goto-type-definition.enabled = false
+goto-type-definition.create-remote-file.enabled = false
 ```
+
+To disable Go to Type Definition entirely, set `goto-type-definition.enabled = false` instead.
 
 For details and alternative workarounds, see [#1556](https://github.com/tombi-toml/tombi/issues/1556).

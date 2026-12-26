@@ -43,7 +43,9 @@ document-link.enabled = true
 formatting.enabled = true
 goto-declaration.enabled = true
 goto-definition.enabled = true
+goto-definition.create-remote-file.enabled = true
 goto-type-definition.enabled = true
+goto-type-definition.create-remote-file.enabled = true
 hover.enabled = true
 workspace-diagnostic.enabled = true
 

@@ -745,7 +745,7 @@
           "title": "Goto Declaration Feature options",
           "anyOf": [
             {
-              "$ref": "#/definitions/LspGotoDefinition"
+              "$ref": "#/definitions/LspGotoDeclaration"
             },
             {
               "type": "null"
@@ -901,12 +901,59 @@
       },
       "additionalProperties": false
     },
+    "LspGotoDeclaration": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "title": "Enable goto declaration feature",
+          "description": "Whether to enable goto declaration.",
+          "anyOf": [
+            {
+              "$ref": "#/definitions/BoolDefaultTrue"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
     "LspGotoDefinition": {
       "type": "object",
       "properties": {
         "enabled": {
           "title": "Enable goto definition feature",
           "description": "Whether to enable goto definition.",
+          "anyOf": [
+            {
+              "$ref": "#/definitions/BoolDefaultTrue"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "create-remote-file": {
+          "title": "Create Remote File options",
+          "anyOf": [
+            {
+              "$ref": "#/definitions/LspCreateRemoteFile"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "LspCreateRemoteFile": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "title": "Enable creating a file for remote content",
+          "description": "Whether to create a new file when the destination is a remote URI (`http://`, `https://` or `tombi://`) without a local file.\nIf disabled, only destinations with a local file, including cached files, are returned.",
           "anyOf": [
             {
               "$ref": "#/definitions/BoolDefaultTrue"

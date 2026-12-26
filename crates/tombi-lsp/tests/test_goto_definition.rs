@@ -285,6 +285,87 @@ mod goto_definition_tests {
         );
     }
 
+    mod create_remote_file_disabled {
+        use super::*;
+
+        test_goto_definition!(
+            #[tokio::test]
+            async fn keeps_local_file_and_drops_uncached_url(
+                r#"
+                extends█ = ["tombi.toml", "https://example.org/uncached/tombi.toml"]
+                "#,
+                SourcePath(project_root_path().join(".tombi.toml")),
+                CreateRemoteFileDisabled,
+            ) -> Ok([project_root_path().join("tombi.toml")]);
+        );
+
+        test_goto_definition!(
+            #[tokio::test]
+            async fn drops_uncached_url(
+                r#"
+                extends = ["https://example.org/uncached/tombi.toml█"]
+                "#,
+                SourcePath(project_root_path().join(".tombi.toml")),
+                CreateRemoteFileDisabled,
+            ) -> Ok([]);
+        );
+
+        test_goto_definition!(
+            #[tokio::test]
+            async fn opens_cached_file(
+                r#"
+                [[schemas]]
+                path = "https://example.org/cached.schema.json█"
+                "#,
+                SourcePath(project_root_path().join(".tombi.toml")),
+                CreateRemoteFileDisabled,
+                CachedFile("https://example.org/cached.schema.json", "{}"),
+            ) -> Ok([
+                cache_path("https://example.org/cached.schema.json").await
+            ]);
+        );
+
+        test_goto_definition!(
+            #[tokio::test]
+            async fn opens_cached_file_of_the_same_query(
+                r#"
+                [[schemas]]
+                path = "https://example.org/cached.schema.json?revision=one█"
+                "#,
+                SourcePath(project_root_path().join(".tombi.toml")),
+                CreateRemoteFileDisabled,
+                CachedFile("https://example.org/cached.schema.json?revision=one", "{}"),
+            ) -> Ok([
+                cache_path("https://example.org/cached.schema.json?revision=one").await
+            ]);
+        );
+
+        test_goto_definition!(
+            #[tokio::test]
+            async fn drops_url_if_only_the_one_without_query_and_port_is_cached(
+                r#"
+                [[schemas]]
+                path = "https://example.org:8443/cached.schema.json?revision=two█"
+                "#,
+                SourcePath(project_root_path().join(".tombi.toml")),
+                CreateRemoteFileDisabled,
+                CachedFile("https://example.org/cached.schema.json", "{}"),
+            ) -> Ok([]);
+        );
+
+        test_goto_definition!(
+            #[tokio::test]
+            async fn drops_embedded_schema(
+                r#"
+                [[schemas]]
+                path = "tombi://www.schemastore.org/tombi.json█"
+                "#,
+                SourcePath(project_root_path().join(".tombi.toml")),
+                CreateRemoteFileDisabled,
+            ) -> Ok([]);
+        );
+    }
+
     mod document_schema {
         use super::*;
 
@@ -1423,6 +1504,9 @@ mod goto_definition_tests {
         schema_file_path: Option<std::path::PathBuf>,
         subschemas: Vec<SubSchemaPath>,
         backend_options: tombi_lsp::backend::Options,
+        create_remote_file_disabled: bool,
+        cache_home: Option<tombi_test_lib::TestCacheHome>,
+        cached_files: Vec<CachedFile>,
     }
 
     trait ApplyTestArg {
@@ -1435,6 +1519,31 @@ mod goto_definition_tests {
         fn apply(self, args: &mut TestArgs) {
             args.source_file_path = Some(self.0);
         }
+    }
+
+    struct CreateRemoteFileDisabled;
+
+    impl ApplyTestArg for CreateRemoteFileDisabled {
+        fn apply(self, args: &mut TestArgs) {
+            args.create_remote_file_disabled = true;
+        }
+    }
+
+    /// The URL and the content of a file in the cache.
+    struct CachedFile(&'static str, &'static str);
+
+    impl ApplyTestArg for CachedFile {
+        fn apply(self, args: &mut TestArgs) {
+            args.cache_home
+                .get_or_insert_with(tombi_test_lib::TestCacheHome::new);
+            args.cached_files.push(self);
+        }
+    }
+
+    async fn cache_path(url: &str) -> std::path::PathBuf {
+        tombi_schema_store::get_http_cache_file_path(&url.to_uri())
+            .await
+            .unwrap()
     }
 
     #[allow(unused)]
@@ -1513,6 +1622,10 @@ mod goto_definition_tests {
 
         tombi_test_lib::init_log();
 
+        for CachedFile(url, content) in &args.cached_files {
+            tombi_cache::save_to_cache(Some(&cache_path(url).await), content.as_bytes()).await?;
+        }
+
         let (service, _) = LspService::new(|client| Backend::new(client, &args.backend_options));
         let backend = service.inner();
         let mut schema_items = Vec::new();
@@ -1564,7 +1677,7 @@ mod goto_definition_tests {
             .as_ref()
             .ok_or("SourcePath must be provided for goto_definition tests")?;
 
-        if !schema_items.is_empty() {
+        if !schema_items.is_empty() || args.create_remote_file_disabled {
             let config_schema_store = backend
                 .config_manager
                 .config_schema_store_for_file(source_path)
@@ -1574,6 +1687,17 @@ mod goto_definition_tests {
             let mut existing_schemas = test_config.schemas.take().unwrap_or_default();
             existing_schemas.extend(schema_items);
             test_config.schemas = Some(existing_schemas);
+            if args.create_remote_file_disabled {
+                test_config.lsp = Some(tombi_config::LspOptions {
+                    goto_definition: Some(tombi_config::LspGotoDefinition {
+                        create_remote_file: Some(tombi_config::LspCreateRemoteFile {
+                            enabled: Some(false.into()),
+                        }),
+                        ..Default::default()
+                    }),
+                    ..Default::default()
+                });
+            }
 
             if let Some(config_path) = config_schema_store.config_path {
                 backend
