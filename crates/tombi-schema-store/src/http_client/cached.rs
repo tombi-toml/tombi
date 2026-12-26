@@ -166,7 +166,19 @@ impl CachedHttpClient {
 /// `schema __<hash>.json`. A URL path never contains a raw space, so the name cannot be that
 /// of another URL.
 pub async fn get_http_cache_file_path(uri: &tombi_uri::Uri) -> Option<std::path::PathBuf> {
-    let cache_path = tombi_cache::get_cache_file_path(uri).await?;
+    add_cache_discriminator(tombi_cache::get_cache_file_path(uri).await?, uri)
+}
+
+/// The path of [`get_http_cache_file_path`] if the file exists.
+pub fn get_existing_http_cache_file_path(uri: &tombi_uri::Uri) -> Option<std::path::PathBuf> {
+    let cache_path = add_cache_discriminator(tombi_cache::try_get_cache_file_path(uri)?, uri)?;
+    cache_path.is_file().then_some(cache_path)
+}
+
+fn add_cache_discriminator(
+    cache_path: std::path::PathBuf,
+    uri: &tombi_uri::Uri,
+) -> Option<std::path::PathBuf> {
     let Some(discriminator) = cache_discriminator(uri) else {
         return Some(cache_path);
     };
