@@ -150,8 +150,15 @@
       "_index-7xQSF2zI.js"
     ]
   },
-  "_index-CsPsf-83.js": {
-    "file": "assets/index-CsPsf-83.js",
+  "_index-Dhcltlfs.js": {
+    "file": "assets/index-Dhcltlfs.js",
+    "name": "index",
+    "imports": [
+      "_index-7xQSF2zI.js"
+    ]
+  },
+  "_index-slFwLY4G.js": {
+    "file": "assets/index-slFwLY4G.js",
     "name": "index",
     "imports": [
       "_web-DCz9_uPG.js",
@@ -159,13 +166,6 @@
       "_index-CcAEBGL_.js",
       "_index-Dhcltlfs.js",
       "_platform-CPzJTEFe.js"
-    ]
-  },
-  "_index-Dhcltlfs.js": {
-    "file": "assets/index-Dhcltlfs.js",
-    "name": "index",
-    "imports": [
-      "_index-7xQSF2zI.js"
     ]
   },
   "_markers-BJuJKxq2.js": {
@@ -358,7 +358,7 @@
     ]
   },
   "src/routes/docs/configuration.mdx?pick=$css": {
-    "file": "assets/configuration-Csn-4Fz2.js",
+    "file": "assets/configuration-CMWAU1D8.js",
     "name": "configuration",
     "src": "src/routes/docs/configuration.mdx?pick=$css",
     "isEntry": true,
@@ -414,7 +414,7 @@
     ]
   },
   "src/routes/docs/editors/zed-extension.mdx?pick=$css": {
-    "file": "assets/zed-extension-DlwCMhGJ.js",
+    "file": "assets/zed-extension-DbjXo7Gp.js",
     "name": "zed-extension",
     "src": "src/routes/docs/editors/zed-extension.mdx?pick=$css",
     "isEntry": true,
@@ -648,7 +648,7 @@
     ]
   },
   "src/routes/docs/language-server/goto-definition.mdx?pick=$css": {
-    "file": "assets/goto-definition-D2BveSXY.js",
+    "file": "assets/goto-definition-CrThIFp_.js",
     "name": "goto-definition",
     "src": "src/routes/docs/language-server/goto-definition.mdx?pick=$css",
     "isEntry": true,
@@ -831,14 +831,14 @@
     ]
   },
   "src/routes/layout.tsx?pick=default&pick=$css": {
-    "file": "assets/layout-_AIggNiN.js",
+    "file": "assets/layout-DZAenI8c.js",
     "name": "layout",
     "src": "src/routes/layout.tsx?pick=default&pick=$css",
     "isEntry": true,
     "isDynamicEntry": true,
     "imports": [
       "_web-DCz9_uPG.js",
-      "_index-CsPsf-83.js",
+      "_index-slFwLY4G.js",
       "_components-BRpZPgCn.js",
       "_index-CcAEBGL_.js",
       "_index-7xQSF2zI.js",
@@ -872,7 +872,7 @@
     ]
   },
   "virtual:$vinxi/handler/client": {
-    "file": "assets/client-_3BUR6c-.js",
+    "file": "assets/client-B2dQ1men.js",
     "name": "client",
     "src": "virtual:$vinxi/handler/client",
     "isEntry": true,
@@ -881,7 +881,7 @@
       "_PageHeading-Ckngk6DM.js",
       "_preload-helper-TXE1L53l.js",
       "_index-6OQr06v0.js",
-      "_index-CsPsf-83.js",
+      "_index-slFwLY4G.js",
       "_CodeBlock-DcLPlfzH.js",
       "_Highlight-CMhf5ZLw.js",
       "_Table-CZPHGeGB.js",

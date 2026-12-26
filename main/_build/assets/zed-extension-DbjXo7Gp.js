@@ -43,7 +43,8 @@ Syntax highlighting and other syntax-related editor features are provided by the
 }`,language:"json"}),`
 `,e(n.h2,{id:"troubleshooting",className:"group relative heading-with-anchor",children:"Troubleshooting"}),`
 `,e(n.p,{get children(){return["Zed v1.1.6 and later include a workaround for background type definition requests that could open unwanted ",e(n.code,{children:"lsp edit"}),` tabs.
-If you still encounter this behavior, you can temporarily disable Tombi's Go to Type Definition feature in `,e(n.code,{children:"tombi.toml"}),":"]}}),`
+If you still encounter this behavior, you can stop Tombi from creating files for remote schemas in `,e(n.code,{children:"tombi.toml"}),":"]}}),`
 `,e(i,{code:`[lsp]
-goto-type-definition.enabled = false`,language:"toml"}),`
+goto-type-definition.create-remote-file.enabled = false`,language:"toml"}),`
+`,e(n.p,{get children(){return["To disable Go to Type Definition entirely, set ",e(n.code,{children:"goto-type-definition.enabled = false"})," instead."]}}),`
 `,e(n.p,{get children(){return["For details and alternative workarounds, see ",e(n.a,{href:"https://github.com/tombi-toml/tombi/issues/1556",children:"#1556"}),"."]}})]}function s(t={}){const{wrapper:n}={...a(),...t.components};return n?e(n,l(t,{get children(){return e(o,t)}})):o(t)}function d(t,n){throw new Error("Expected component `"+t+"` to be defined: you likely forgot to import, pass, or provide it.")}export{s as default};

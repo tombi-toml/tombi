@@ -1,4 +1,4 @@
-import{M as d}from"./index-6OQr06v0.js";import{W as l,T as s,N as t}from"./Highlight-CMhf5ZLw.js";import{b as e,k as h}from"./web-DCz9_uPG.js";function c(i){const n={a:"a",code:"code",em:"em",h1:"h1",h2:"h2",h3:"h3",li:"li",ol:"ol",p:"p",strong:"strong",ul:"ul",...d(),...i.components},{CodeBlock:r,PageHeading:o}=n;return r||a("CodeBlock"),o||a("PageHeading"),[e(o,{title:"Configuration",description:"Configure Tombi using tombi.toml or pyproject.toml.",og_url:"https://tombi-toml.github.io/tombi/main/docs/configuration"}),`
+import{M as a}from"./index-6OQr06v0.js";import{W as l,T as s,N as t}from"./Highlight-CMhf5ZLw.js";import{b as e,k as h}from"./web-DCz9_uPG.js";function c(i){const n={a:"a",code:"code",em:"em",h1:"h1",h2:"h2",h3:"h3",li:"li",ol:"ol",p:"p",strong:"strong",ul:"ul",...a(),...i.components},{CodeBlock:r,PageHeading:o}=n;return r||d("CodeBlock"),o||d("PageHeading"),[e(o,{title:"Configuration",description:"Configure Tombi using tombi.toml or pyproject.toml.",og_url:"https://tombi-toml.github.io/tombi/main/docs/configuration"}),`
 `,`
 `,e(n.h1,{id:"configuration",className:"group relative heading-with-anchor",children:"Configuration"}),`
 `,e(n.p,{get children(){return["Learn how to configure Tombi using the ",e(n.code,{children:"tombi.toml"})," configuration file."]}}),`
@@ -115,11 +115,21 @@ It also supports `,e(n.code,{children:"[tool.tombi]"})," in ",e(n.code,{children
 `,e(n.li,{get children(){return[e(n.a,{href:"#lsp-goto-definition",children:"lsp.goto-definition"}),`
 `,e(n.ul,{get children(){return[`
 `,e(n.li,{get children(){return e(n.a,{href:"#lsp-goto-definition-enabled",children:"lsp.goto-definition.enabled"})}}),`
+`,e(n.li,{get children(){return[e(n.a,{href:"#lsp-goto-definition-create-remote-file",children:"lsp.goto-definition.create-remote-file"}),`
+`,e(n.ul,{get children(){return[`
+`,e(n.li,{get children(){return e(n.a,{href:"#lsp-goto-definition-create-remote-file-enabled",children:"lsp.goto-definition.create-remote-file.enabled"})}}),`
+`]}}),`
+`]}}),`
 `]}}),`
 `]}}),`
 `,e(n.li,{get children(){return[e(n.a,{href:"#lsp-goto-type-definition",children:"lsp.goto-type-definition"}),`
 `,e(n.ul,{get children(){return[`
 `,e(n.li,{get children(){return e(n.a,{href:"#lsp-goto-type-definition-enabled",children:"lsp.goto-type-definition.enabled"})}}),`
+`,e(n.li,{get children(){return[e(n.a,{href:"#lsp-goto-type-definition-create-remote-file",children:"lsp.goto-type-definition.create-remote-file"}),`
+`,e(n.ul,{get children(){return[`
+`,e(n.li,{get children(){return e(n.a,{href:"#lsp-goto-type-definition-create-remote-file-enabled",children:"lsp.goto-type-definition.create-remote-file.enabled"})}}),`
+`]}}),`
+`]}}),`
 `]}}),`
 `]}}),`
 `,e(n.li,{get children(){return[e(n.a,{href:"#lsp-hover",children:"lsp.hover"}),`
@@ -382,7 +392,9 @@ document-link.enabled = true
 formatting.enabled = true
 goto-declaration.enabled = true
 goto-definition.enabled = true
+goto-definition.create-remote-file.enabled = true
 goto-type-definition.enabled = true
+goto-type-definition.create-remote-file.enabled = true
 hover.enabled = true
 workspace-diagnostic.enabled = true
 
@@ -985,10 +997,32 @@ orange.skin = "thick"`,language:"toml"}),`
 `,e(n.li,{get children(){return["Type: ",e(n.code,{children:"Boolean"})]}}),`
 `,e(n.li,{get children(){return["Default: ",e(n.code,{children:"true"})]}}),`
 `]}}),`
+`,e(n.h3,{id:"lsp-goto-definition-create-remote-file",className:"group relative heading-with-anchor",children:"lsp.goto-definition.create-remote-file"}),`
+`,e(n.p,{children:"Configure creating a file for remote content."}),`
+`,e(n.h3,{id:"lsp-goto-definition-create-remote-file-enabled",className:"group relative heading-with-anchor",children:"lsp.goto-definition.create-remote-file.enabled"}),`
+`,e(n.p,{get children(){return["Enable or disable creating a new file when the destination is a remote URI (",e(n.code,{children:"http://"}),", ",e(n.code,{children:"https://"})," or ",e(n.code,{children:"tombi://"}),") without a local file."]}}),`
+`,e(n.p,{get children(){return[`If disabled, Tombi only jumps to local files, including cached ones, and does not fetch a destination to open it.
+Schemas are still fetched and cached as needed to resolve the definition. To avoid all requests, use the offline mode.
+Schemas embedded in Tombi (`,e(n.code,{children:"tombi://"}),") have no local file, so Tombi does not jump to them."]}}),`
+`,e(n.ul,{get children(){return[`
+`,e(n.li,{get children(){return["Type: ",e(n.code,{children:"Boolean"})]}}),`
+`,e(n.li,{get children(){return["Default: ",e(n.code,{children:"true"})]}}),`
+`]}}),`
 `,e(n.h3,{id:"lsp-goto-type-definition",className:"group relative heading-with-anchor",children:"lsp.goto-type-definition"}),`
 `,e(n.p,{children:"Configure go to type definition feature."}),`
 `,e(n.h3,{id:"lsp-goto-type-definition-enabled",className:"group relative heading-with-anchor",children:"lsp.goto-type-definition.enabled"}),`
 `,e(n.p,{children:"Enable or disable go to type definition feature."}),`
+`,e(n.ul,{get children(){return[`
+`,e(n.li,{get children(){return["Type: ",e(n.code,{children:"Boolean"})]}}),`
+`,e(n.li,{get children(){return["Default: ",e(n.code,{children:"true"})]}}),`
+`]}}),`
+`,e(n.h3,{id:"lsp-goto-type-definition-create-remote-file",className:"group relative heading-with-anchor",children:"lsp.goto-type-definition.create-remote-file"}),`
+`,e(n.p,{children:"Configure creating a file for remote content."}),`
+`,e(n.h3,{id:"lsp-goto-type-definition-create-remote-file-enabled",className:"group relative heading-with-anchor",children:"lsp.goto-type-definition.create-remote-file.enabled"}),`
+`,e(n.p,{get children(){return["Enable or disable creating a new file when the destination is a remote URI (",e(n.code,{children:"http://"}),", ",e(n.code,{children:"https://"})," or ",e(n.code,{children:"tombi://"}),") without a local file."]}}),`
+`,e(n.p,{get children(){return[`If disabled, Tombi only jumps to local files, including cached ones, and does not fetch a destination to open it.
+Schemas are still fetched and cached as needed to resolve the definition. To avoid all requests, use the offline mode.
+Schemas embedded in Tombi (`,e(n.code,{children:"tombi://"}),") have no local file, so Tombi does not jump to them."]}}),`
 `,e(n.ul,{get children(){return[`
 `,e(n.li,{get children(){return["Type: ",e(n.code,{children:"Boolean"})]}}),`
 `,e(n.li,{get children(){return["Default: ",e(n.code,{children:"true"})]}}),`
@@ -2337,4 +2371,4 @@ This resolves local paths referenced from `,e(n.code,{children:"tombi.toml"}),".
 `,e(n.ul,{get children(){return[`
 `,e(n.li,{get children(){return["Type: ",e(n.code,{children:"Boolean"})]}}),`
 `,e(n.li,{get children(){return["Default: ",e(n.code,{children:"true"})]}}),`
-`]}})]}function g(i={}){const{wrapper:n}={...d(),...i.components};return n?e(n,h(i,{get children(){return e(c,i)}})):c(i)}function a(i,n){throw new Error("Expected component `"+i+"` to be defined: you likely forgot to import, pass, or provide it.")}export{g as default};
+`]}})]}function g(i={}){const{wrapper:n}={...a(),...i.components};return n?e(n,h(i,{get children(){return e(c,i)}})):c(i)}function d(i,n){throw new Error("Expected component `"+i+"` to be defined: you likely forgot to import, pass, or provide it.")}export{g as default};
