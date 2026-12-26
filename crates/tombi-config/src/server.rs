@@ -24,7 +24,7 @@ pub struct LspOptions {
     pub formatting: Option<LspFormatting>,
 
     /// # Goto Declaration Feature options
-    pub goto_declaration: Option<LspGotoDefinition>,
+    pub goto_declaration: Option<LspGotoDeclaration>,
 
     /// # Goto Definition Feature options
     pub goto_definition: Option<LspGotoDefinition>,
@@ -137,10 +137,48 @@ pub struct LspDocumentLink {
 #[cfg_attr(feature = "serde", serde(rename_all = "kebab-case"))]
 #[cfg_attr(feature = "jsonschema", derive(schemars::JsonSchema))]
 #[derive(Debug, Default, Clone, PartialEq)]
+pub struct LspGotoDeclaration {
+    /// # Enable goto declaration feature
+    ///
+    /// Whether to enable goto declaration.
+    pub enabled: Option<BoolDefaultTrue>,
+}
+
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
+#[cfg_attr(feature = "serde", serde(rename_all = "kebab-case"))]
+#[cfg_attr(feature = "jsonschema", derive(schemars::JsonSchema))]
+#[derive(Debug, Default, Clone, PartialEq)]
 pub struct LspGotoDefinition {
     /// # Enable goto definition feature
     ///
     /// Whether to enable goto definition.
+    pub enabled: Option<BoolDefaultTrue>,
+
+    /// # Create Remote File options
+    pub create_remote_file: Option<LspCreateRemoteFile>,
+}
+
+impl LspGotoDefinition {
+    pub fn create_remote_file_enabled(&self) -> bool {
+        self.create_remote_file
+            .as_ref()
+            .and_then(|create_remote_file| create_remote_file.enabled)
+            .unwrap_or_default()
+            .value()
+    }
+}
+
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
+#[cfg_attr(feature = "serde", serde(rename_all = "kebab-case"))]
+#[cfg_attr(feature = "jsonschema", derive(schemars::JsonSchema))]
+#[derive(Debug, Default, Clone, PartialEq)]
+pub struct LspCreateRemoteFile {
+    /// # Enable creating a file for remote content
+    ///
+    /// Whether to create a new file when the destination is a remote URI (`http://`, `https://` or `tombi://`) without a local file.
+    /// If disabled, only destinations with a local file, including cached files, are returned.
     pub enabled: Option<BoolDefaultTrue>,
 }
 

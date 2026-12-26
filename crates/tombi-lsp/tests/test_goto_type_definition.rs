@@ -177,6 +177,34 @@ mod goto_type_definition_tests {
         );
     }
 
+    mod create_remote_file_disabled {
+        use super::*;
+        use tombi_test_lib::tombi_schema_path;
+
+        test_goto_type_definition!(
+            #[tokio::test]
+            async fn keeps_local_schema(
+                r#"
+                toml-version = "█v1.0.0"
+                "#,
+                SourcePath("tombi.toml".into()),
+                SchemaPath(tombi_schema_path()),
+                CreateRemoteFileDisabled,
+            ) -> Ok(tombi_schema_path());
+        );
+
+        test_goto_type_definition!(
+            #[tokio::test]
+            async fn drops_embedded_schema(
+                r#"
+                #:tombi toml-version█ = "v1.0.0"
+                "#,
+                SourcePath("tombi.toml".into()),
+                CreateRemoteFileDisabled,
+            ) -> Ok(None);
+        );
+    }
+
     mod adjacent_one_of_schema {
         use super::*;
 
@@ -969,6 +997,16 @@ mod goto_type_definition_tests {
     macro_rules! test_goto_type_definition {
         (#[tokio::test] async fn $name:ident(
             $source:expr $(, $arg:expr )* $(,)?
+        ) -> Ok(None)$(;)?) => {
+            test_goto_type_definition!(
+                #[tokio::test]
+                async fn $name(
+                    $source $(, $arg)*, ExpectedRanges(vec![]),
+                ) -> Ok(String::new());
+            );
+        };
+        (#[tokio::test] async fn $name:ident(
+            $source:expr $(, $arg:expr )* $(,)?
         ) -> Ok($expected_schema_path:expr)$(;)?) => {
             #[tokio::test]
             async fn $name() -> Result<(), Box<dyn std::error::Error>> {
@@ -995,6 +1033,7 @@ mod goto_type_definition_tests {
                     subschemas: Vec<SubSchemaPath>,
                     backend_options: tombi_lsp::backend::Options,
                     expected_ranges: Option<Vec<tombi_text::Range>>,
+                    create_remote_file_disabled: bool,
                 }
 
                 #[allow(unused)]
@@ -1008,6 +1047,15 @@ mod goto_type_definition_tests {
                 impl ApplyTestArg for SourcePath {
                     fn apply(self, args: &mut TestArgs) {
                         args.source_file_path = Some(self.0);
+                    }
+                }
+
+                #[allow(unused)]
+                struct CreateRemoteFileDisabled;
+
+                impl ApplyTestArg for CreateRemoteFileDisabled {
+                    fn apply(self, args: &mut TestArgs) {
+                        args.create_remote_file_disabled = true;
                     }
                 }
 
@@ -1134,7 +1182,7 @@ mod goto_type_definition_tests {
                     return Err("failed to convert temporary file path to URL".into());
                 };
 
-                if !schema_items.is_empty() {
+                if !schema_items.is_empty() || args.create_remote_file_disabled {
                     let config_schema_store = backend
                         .config_manager
                         .config_schema_store_for_file(temp_file.path())
@@ -1144,6 +1192,17 @@ mod goto_type_definition_tests {
                     let mut existing_schemas = test_config.schemas.take().unwrap_or_default();
                     existing_schemas.extend(schema_items);
                     test_config.schemas = Some(existing_schemas);
+                    if args.create_remote_file_disabled {
+                        test_config.lsp = Some(tombi_config::LspOptions {
+                            goto_type_definition: Some(tombi_config::LspGotoDefinition {
+                                create_remote_file: Some(tombi_config::LspCreateRemoteFile {
+                                    enabled: Some(false.into()),
+                                }),
+                                ..Default::default()
+                            }),
+                            ..Default::default()
+                        });
+                    }
 
                     if let Some(config_path) = config_schema_store.config_path {
                         backend
@@ -1240,6 +1299,7 @@ mod goto_type_definition_tests {
                             definition_urls,
                             vec![expected_path.into_path_string(); expected_count],
                         );},
+                    None if args.expected_ranges.as_ref().is_some_and(Vec::is_empty) => {}
                     None => {
                         panic!("No type definition link was returned, but expected path: {:?}", expected_path);
                     }

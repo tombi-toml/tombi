@@ -11,6 +11,7 @@ use crate::{
         get_type_definition, location_key,
     },
     handler::hover::get_hover_keys_with_span,
+    remote_file::resolve_local_file_uri,
 };
 
 fn type_definition_locations(
@@ -63,10 +64,12 @@ pub async fn handle_goto_type_definition(
         .config_schema_store_for_uri(&text_document_uri)
         .await;
 
-    if !config
+    let goto_type_definition = config
         .lsp
         .as_ref()
-        .and_then(|lsp| lsp.goto_type_definition.as_ref())
+        .and_then(|lsp| lsp.goto_type_definition.as_ref());
+
+    if !goto_type_definition
         .and_then(|goto_type_definition| goto_type_definition.enabled)
         .unwrap_or_default()
         .value()
@@ -80,13 +83,38 @@ pub async fn handle_goto_type_definition(
     log::info!("handle_goto_type_definition");
     log::debug!("{:?}", params);
 
+    let locations =
+        get_type_definition_locations(backend, params, &text_document_uri, &schema_store).await?;
+
+    if goto_type_definition
+        .is_none_or(|goto_type_definition| goto_type_definition.create_remote_file_enabled())
+    {
+        return Ok(locations);
+    }
+
+    let mut local_locations = Vec::new();
+    for location in locations.unwrap_or_default() {
+        if let Some(uri) = resolve_local_file_uri(location.uri).await {
+            local_locations.push(SchemaLocation { uri, ..location });
+        }
+    }
+
+    Ok((!local_locations.is_empty()).then_some(local_locations))
+}
+
+async fn get_type_definition_locations(
+    backend: &Backend,
+    params: TypeDefinitionParams,
+    text_document_uri: &tombi_uri::Uri,
+    schema_store: &tombi_schema_store::SchemaStore,
+) -> Result<Option<Vec<SchemaLocation>>, tower_lsp_server::jsonrpc::Error> {
     let TypeDefinitionParams {
         text_document_position_params:
             tower_lsp_server::gen_lsp_types::TextDocumentPositionParams { position, .. },
         ..
     } = params;
 
-    let Some(document_source) = backend.document_source(&text_document_uri) else {
+    let Some(document_source) = backend.document_source(text_document_uri) else {
         return Ok(Default::default());
     };
 
@@ -104,7 +132,7 @@ pub async fn handle_goto_type_definition(
     }
 
     let source_schema = schema_store
-        .resolve_source_schema_from_ast(&root, Some(Either::Left(&text_document_uri)))
+        .resolve_source_schema_from_ast(&root, Some(Either::Left(text_document_uri)))
         .await
         .ok()
         .flatten();
@@ -125,7 +153,7 @@ pub async fn handle_goto_type_definition(
     let schema_context = SchemaContext::from_source_schema(
         toml_version,
         source_schema.as_ref(),
-        &schema_store,
+        schema_store,
         strict,
     );
 

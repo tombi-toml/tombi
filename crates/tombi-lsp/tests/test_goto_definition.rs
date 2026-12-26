@@ -285,6 +285,62 @@ mod goto_definition_tests {
         );
     }
 
+    mod create_remote_file_disabled {
+        use super::*;
+
+        test_goto_definition!(
+            #[tokio::test]
+            async fn keeps_local_file_and_drops_uncached_url(
+                r#"
+                extends█ = ["tombi.toml", "https://example.org/uncached/tombi.toml"]
+                "#,
+                SourcePath(project_root_path().join(".tombi.toml")),
+                CreateRemoteFileDisabled,
+            ) -> Ok([project_root_path().join("tombi.toml")]);
+        );
+
+        test_goto_definition!(
+            #[tokio::test]
+            async fn drops_uncached_url(
+                r#"
+                extends = ["https://example.org/uncached/tombi.toml█"]
+                "#,
+                SourcePath(project_root_path().join(".tombi.toml")),
+                CreateRemoteFileDisabled,
+            ) -> Ok([]);
+        );
+
+        test_goto_definition!(
+            #[tokio::test]
+            async fn opens_cached_file(
+                r#"
+                [[schemas]]
+                path = "https://example.org/cached.schema.json█"
+                "#,
+                SourcePath(project_root_path().join(".tombi.toml")),
+                CreateRemoteFileDisabled,
+                CachedFile("https://example.org/cached.schema.json", "{}"),
+            ) -> Ok([
+                tombi_cache::get_existing_cache_file_path(
+                    &"https://example.org/cached.schema.json".to_uri()
+                )
+                .unwrap()
+            ]);
+        );
+
+        test_goto_definition!(
+            #[tokio::test]
+            async fn drops_embedded_schema(
+                r#"
+                [[schemas]]
+                path = "tombi://www.schemastore.org/tombi.json█"
+                "#,
+                SourcePath(project_root_path().join(".tombi.toml")),
+                CreateRemoteFileDisabled,
+            ) -> Ok([]);
+        );
+    }
+
     mod document_schema {
         use super::*;
 
@@ -1423,6 +1479,8 @@ mod goto_definition_tests {
         schema_file_path: Option<std::path::PathBuf>,
         subschemas: Vec<SubSchemaPath>,
         backend_options: tombi_lsp::backend::Options,
+        create_remote_file_disabled: bool,
+        cache_home: Option<tombi_test_lib::TestCacheHome>,
     }
 
     trait ApplyTestArg {
@@ -1434,6 +1492,33 @@ mod goto_definition_tests {
     impl ApplyTestArg for SourcePath {
         fn apply(self, args: &mut TestArgs) {
             args.source_file_path = Some(self.0);
+        }
+    }
+
+    struct CreateRemoteFileDisabled;
+
+    impl ApplyTestArg for CreateRemoteFileDisabled {
+        fn apply(self, args: &mut TestArgs) {
+            args.create_remote_file_disabled = true;
+        }
+    }
+
+    /// The URL and the content of a file in the cache.
+    struct CachedFile(&'static str, &'static str);
+
+    impl ApplyTestArg for CachedFile {
+        fn apply(self, args: &mut TestArgs) {
+            let cache_home = args
+                .cache_home
+                .get_or_insert_with(tombi_test_lib::TestCacheHome::new);
+            let uri = self.0.to_uri();
+            let cache_path = cache_home
+                .tombi_cache_dir_path()
+                .join(uri.scheme())
+                .join(uri.host_str().unwrap())
+                .join(uri.path().trim_start_matches('/'));
+            std::fs::create_dir_all(cache_path.parent().unwrap()).unwrap();
+            std::fs::write(cache_path, self.1).unwrap();
         }
     }
 
@@ -1564,7 +1649,7 @@ mod goto_definition_tests {
             .as_ref()
             .ok_or("SourcePath must be provided for goto_definition tests")?;
 
-        if !schema_items.is_empty() {
+        if !schema_items.is_empty() || args.create_remote_file_disabled {
             let config_schema_store = backend
                 .config_manager
                 .config_schema_store_for_file(source_path)
@@ -1574,6 +1659,17 @@ mod goto_definition_tests {
             let mut existing_schemas = test_config.schemas.take().unwrap_or_default();
             existing_schemas.extend(schema_items);
             test_config.schemas = Some(existing_schemas);
+            if args.create_remote_file_disabled {
+                test_config.lsp = Some(tombi_config::LspOptions {
+                    goto_definition: Some(tombi_config::LspGotoDefinition {
+                        create_remote_file: Some(tombi_config::LspCreateRemoteFile {
+                            enabled: Some(false.into()),
+                        }),
+                        ..Default::default()
+                    }),
+                    ..Default::default()
+                });
+            }
 
             if let Some(config_path) = config_schema_store.config_path {
                 backend

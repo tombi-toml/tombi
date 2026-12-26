@@ -4,6 +4,7 @@ use tower_lsp_server::gen_lsp_types::{DefinitionParams, TextDocumentPositionPara
 use crate::Backend;
 use crate::config_manager::ConfigSchemaStore;
 use crate::handler::hover::get_hover_keys_with_span;
+use crate::remote_file::resolve_local_file_uri;
 
 pub async fn handle_goto_definition(
     backend: &Backend,
@@ -21,10 +22,12 @@ pub async fn handle_goto_definition(
         .config_schema_store_for_uri(&text_document_uri)
         .await;
 
-    if !config
+    let goto_definition = config
         .lsp
         .as_ref()
-        .and_then(|lsp| lsp.goto_definition.as_ref())
+        .and_then(|lsp| lsp.goto_definition.as_ref());
+
+    if !goto_definition
         .and_then(|goto_definition| goto_definition.enabled)
         .unwrap_or_default()
         .value()
@@ -36,12 +39,34 @@ pub async fn handle_goto_definition(
     log::info!("handle_goto_definition");
     log::debug!("{:?}", params);
 
+    let locations = get_definition_locations(backend, params, &text_document_uri, &config).await?;
+
+    if goto_definition.is_none_or(|goto_definition| goto_definition.create_remote_file_enabled()) {
+        return Ok(locations);
+    }
+
+    let mut local_locations = Vec::new();
+    for location in locations.unwrap_or_default() {
+        if let Some(uri) = resolve_local_file_uri(location.uri).await {
+            local_locations.push(tombi_extension::Location { uri, ..location });
+        }
+    }
+
+    Ok((!local_locations.is_empty()).then_some(local_locations))
+}
+
+async fn get_definition_locations(
+    backend: &Backend,
+    params: DefinitionParams,
+    text_document_uri: &tombi_uri::Uri,
+    config: &tombi_config::Config,
+) -> Result<Option<Vec<tombi_extension::Location>>, tower_lsp_server::jsonrpc::Error> {
     let DefinitionParams {
         text_document_position_params: TextDocumentPositionParams { position, .. },
         ..
     } = params;
 
-    let Some(document_source) = backend.document_source(&text_document_uri) else {
+    let Some(document_source) = backend.document_source(text_document_uri) else {
         return Ok(Default::default());
     };
     let converter = tombi_extension::SpanConverter::new(
@@ -56,7 +81,7 @@ pub async fn handle_goto_definition(
 
     let offset: tombi_text::Offset = position.into_lsp(line_index, encoding);
 
-    if let Some(location) = resolve_schema_location(&root, &text_document_uri, offset) {
+    if let Some(location) = resolve_schema_location(&root, text_document_uri, offset) {
         return Ok(Some(vec![location]));
     }
 
@@ -71,7 +96,7 @@ pub async fn handle_goto_definition(
 
     if config.cargo_extension_enabled()
         && let Some(locations) = tombi_extension_cargo::goto_definition(
-            &text_document_uri,
+            text_document_uri,
             document_tree,
             &accessors,
             toml_version,
@@ -85,7 +110,7 @@ pub async fn handle_goto_definition(
 
     if config.nagi_sql_extension_enabled()
         && let Some(locations) = tombi_extension_nagi_sql::goto_definition(
-            &text_document_uri,
+            text_document_uri,
             document_tree,
             &accessors,
             toml_version,
@@ -99,7 +124,7 @@ pub async fn handle_goto_definition(
 
     if config.pyproject_extension_enabled()
         && let Some(locations) = tombi_extension_pyproject::goto_definition(
-            &text_document_uri,
+            text_document_uri,
             document_tree,
             &accessors,
             toml_version,
@@ -113,7 +138,7 @@ pub async fn handle_goto_definition(
 
     if config.tombi_extension_enabled()
         && let Some(locations) = tombi_extension_tombi::goto_definition(
-            &text_document_uri,
+            text_document_uri,
             document_tree,
             &accessors,
             toml_version,

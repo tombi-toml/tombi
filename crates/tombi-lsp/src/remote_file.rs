@@ -15,11 +15,7 @@ pub async fn open_remote_file(
 ) -> Result<Option<tombi_uri::Uri>, tower_lsp_server::jsonrpc::Error> {
     match uri.scheme() {
         "http" | "https" => {
-            // Check if cache file exists
-            if let Some(cache_path) = tombi_cache::get_cache_file_path(uri).await
-                && cache_path.is_file()
-                && let Ok(cached_uri) = tombi_uri::Uri::from_file_path(&cache_path)
-            {
+            if let Some(cached_uri) = get_cached_file_uri(uri).await {
                 return Ok(Some(cached_uri));
             }
             let remote_uri = build_remote_document_uri(uri)?;
@@ -37,6 +33,26 @@ pub async fn open_remote_file(
         }
         _ => Ok(None),
     }
+}
+
+/// Resolves the URI without creating a file.
+///
+/// Returns `None` if the URI is remote and has no local file.
+pub async fn resolve_local_file_uri(uri: tombi_uri::Uri) -> Option<tombi_uri::Uri> {
+    match uri.scheme() {
+        "http" | "https" => get_cached_file_uri(&uri).await,
+        // The content is embedded in the binary, so there is no local file.
+        "tombi" => None,
+        _ => Some(uri),
+    }
+}
+
+async fn get_cached_file_uri(uri: &tombi_uri::Uri) -> Option<tombi_uri::Uri> {
+    let cache_path = tombi_cache::get_cache_file_path(uri).await?;
+    if !cache_path.is_file() {
+        return None;
+    }
+    tombi_uri::Uri::from_file_path(&cache_path).ok()
 }
 
 async fn open_remote_content(

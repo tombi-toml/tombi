@@ -11,6 +11,15 @@ In TOML files with an applied JSON Schema, 'Go to Type Definition' jumps to the 
   <img src="/goto-type-definition-result.png" alt="Go to Type Definition" class="w-full" />
 </div>
 
+If the JSON Schema has no local file, not even a cached one, Tombi opens its content in a new file.
+You can disable this behavior in `tombi.toml`:
+
+```toml
+[lsp]
+goto-definition.create-remote-file.enabled = false
+goto-type-definition.create-remote-file.enabled = false
+```
+
 ## Go to Workspace of `Cargo.toml` / `pyproject.toml`
 
 Tombi provides enhanced go to definition features for Rust and Python projects:
