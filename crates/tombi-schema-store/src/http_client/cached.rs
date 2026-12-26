@@ -160,38 +160,42 @@ impl CachedHttpClient {
 /// The path where [`CachedHttpClient`] caches the response of `uri`, whether or not it exists.
 ///
 /// Nothing is fetched.
+///
+/// [`tombi_cache::get_cache_file_path`] ignores the query and port of a URL, so fold them into
+/// the file name to keep `?revision=one` and `?revision=two` apart: `schema.json` becomes
+/// `schema __<hash>.json`. A URL path never contains a raw space, so the name cannot be that
+/// of another URL.
 pub async fn get_http_cache_file_path(uri: &tombi_uri::Uri) -> Option<std::path::PathBuf> {
-    tombi_cache::get_cache_file_path(&cache_key_uri(uri)).await
+    let cache_path = tombi_cache::get_cache_file_path(uri).await?;
+    let Some(discriminator) = cache_discriminator(uri) else {
+        return Some(cache_path);
+    };
+
+    let mut file_name = cache_path.file_stem()?.to_os_string();
+    file_name.push(format!(" __{discriminator}.json"));
+    Some(cache_path.with_file_name(file_name))
 }
 
-/// The cache path ignores the query and port of a URL, so fold them into an extra path
-/// segment to keep `?revision=one` and `?revision=two` apart.
-fn cache_key_uri(uri: &tombi_uri::Uri) -> tombi_uri::Uri {
+/// A hash of the query and port, or `None` if `uri` has neither.
+fn cache_discriminator(uri: &tombi_uri::Uri) -> Option<String> {
     use sha2::{Digest, Sha256};
 
     if uri.query().is_none() && uri.port().is_none() {
-        return uri.clone();
+        return None;
     }
 
-    let mut key = uri.clone();
-    let discriminator = format!(
+    let digest = Sha256::digest(format!(
         "{}?{}",
         uri.port().map(|port| port.to_string()).unwrap_or_default(),
         uri.query().unwrap_or_default()
-    );
-    key.set_query(None);
-    key.set_port(None).ok();
-    key.set_fragment(None);
-    let digest = Sha256::digest(discriminator.as_bytes());
-    let suffix: String = digest
-        .iter()
-        .take(8)
-        .map(|byte| format!("{byte:02x}"))
-        .collect();
-    if let Ok(mut segments) = key.path_segments_mut() {
-        segments.pop_if_empty().push(&format!("__{suffix}"));
-    }
-    key
+    ));
+    Some(
+        digest
+            .iter()
+            .take(8)
+            .map(|byte| format!("{byte:02x}"))
+            .collect(),
+    )
 }
 
 impl HttpClient for CachedHttpClient {
@@ -253,9 +257,7 @@ mod tests {
 
     async fn write_cache_for(url: &str, content: &[u8], age: std::time::Duration) {
         let uri = url.parse::<tombi_uri::Uri>().unwrap();
-        let path = tombi_cache::get_cache_file_path(&cache_key_uri(&uri))
-            .await
-            .unwrap();
+        let path = get_http_cache_file_path(&uri).await.unwrap();
         tombi_cache::save_to_cache(Some(&path), content)
             .await
             .unwrap();
@@ -310,6 +312,73 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(inner.calls(), 3);
+    }
+
+    #[tokio::test]
+    async fn json_with_and_without_query_or_port_are_cached_side_by_side() {
+        const PLAIN: &str = "https://example.invalid/schema.json";
+        const QUERY: &str = "https://example.invalid/schema.json?revision=one";
+        const PORT: &str = "https://example.invalid:8443/schema.json";
+
+        for urls in [[PLAIN, QUERY, PORT], [PORT, QUERY, PLAIN]] {
+            let _cache_home = TestCacheHome::new();
+            let inner = FakeHttpClient::new(Ok("fetched"));
+            let client = CachedHttpClient::new(
+                inner.clone(),
+                Options {
+                    offline: false,
+                    cache: cache_options(std::time::Duration::from_secs(60)),
+                },
+            );
+
+            for url in urls.iter().chain(&urls) {
+                client.get_bytes(url).await.unwrap();
+            }
+            assert_eq!(inner.calls(), urls.len(), "{urls:?}");
+        }
+    }
+
+    #[tokio::test]
+    async fn variant_does_not_share_the_cache_with_a_url_that_looks_like_its_file_name() {
+        let _cache_home = TestCacheHome::new();
+
+        for url in [
+            "https://example.invalid/schema.json?revision=one",
+            "https://example.invalid/tombi.toml?revision=one",
+        ] {
+            let variant_path = get_http_cache_file_path(&url.parse().unwrap())
+                .await
+                .unwrap();
+            let file_name = variant_path.file_name().unwrap().to_str().unwrap();
+            let mut look_alike = url.parse::<tombi_uri::Uri>().unwrap();
+            look_alike.set_query(None);
+            let look_alike_path = match look_alike.path() {
+                "/schema.json" => format!("/{file_name}"),
+                path => format!("{path}/{file_name}"),
+            };
+            look_alike.set_path(&look_alike_path);
+
+            write_cache_for(url, b"variant", std::time::Duration::ZERO).await;
+            write_cache_for(
+                look_alike.as_str(),
+                b"look-alike",
+                std::time::Duration::ZERO,
+            )
+            .await;
+
+            let client = CachedHttpClient::new(
+                FakeHttpClient::new(Err(FetchError::Offline)),
+                Options {
+                    offline: true,
+                    cache: cache_options(std::time::Duration::from_secs(60)),
+                },
+            );
+            assert_eq!(client.get_bytes(url).await.unwrap(), "variant");
+            assert_eq!(
+                client.get_bytes(look_alike.as_str()).await.unwrap(),
+                "look-alike"
+            );
+        }
     }
 
     #[tokio::test]
