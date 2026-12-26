@@ -321,11 +321,36 @@ mod goto_definition_tests {
                 CreateRemoteFileDisabled,
                 CachedFile("https://example.org/cached.schema.json", "{}"),
             ) -> Ok([
-                tombi_cache::get_existing_cache_file_path(
-                    &"https://example.org/cached.schema.json".to_uri()
-                )
-                .unwrap()
+                cache_path("https://example.org/cached.schema.json").await
             ]);
+        );
+
+        test_goto_definition!(
+            #[tokio::test]
+            async fn opens_cached_file_of_the_same_query(
+                r#"
+                [[schemas]]
+                path = "https://example.org/cached.schema.json?revision=one█"
+                "#,
+                SourcePath(project_root_path().join(".tombi.toml")),
+                CreateRemoteFileDisabled,
+                CachedFile("https://example.org/cached.schema.json?revision=one", "{}"),
+            ) -> Ok([
+                cache_path("https://example.org/cached.schema.json?revision=one").await
+            ]);
+        );
+
+        test_goto_definition!(
+            #[tokio::test]
+            async fn drops_url_if_only_the_one_without_query_and_port_is_cached(
+                r#"
+                [[schemas]]
+                path = "https://example.org:8443/cached.schema.json?revision=two█"
+                "#,
+                SourcePath(project_root_path().join(".tombi.toml")),
+                CreateRemoteFileDisabled,
+                CachedFile("https://example.org/cached.schema.json", "{}"),
+            ) -> Ok([]);
         );
 
         test_goto_definition!(
@@ -1481,6 +1506,7 @@ mod goto_definition_tests {
         backend_options: tombi_lsp::backend::Options,
         create_remote_file_disabled: bool,
         cache_home: Option<tombi_test_lib::TestCacheHome>,
+        cached_files: Vec<CachedFile>,
     }
 
     trait ApplyTestArg {
@@ -1508,18 +1534,16 @@ mod goto_definition_tests {
 
     impl ApplyTestArg for CachedFile {
         fn apply(self, args: &mut TestArgs) {
-            let cache_home = args
-                .cache_home
+            args.cache_home
                 .get_or_insert_with(tombi_test_lib::TestCacheHome::new);
-            let uri = self.0.to_uri();
-            let cache_path = cache_home
-                .tombi_cache_dir_path()
-                .join(uri.scheme())
-                .join(uri.host_str().unwrap())
-                .join(uri.path().trim_start_matches('/'));
-            std::fs::create_dir_all(cache_path.parent().unwrap()).unwrap();
-            std::fs::write(cache_path, self.1).unwrap();
+            args.cached_files.push(self);
         }
+    }
+
+    async fn cache_path(url: &str) -> std::path::PathBuf {
+        tombi_schema_store::get_http_cache_file_path(&url.to_uri())
+            .await
+            .unwrap()
     }
 
     #[allow(unused)]
@@ -1597,6 +1621,10 @@ mod goto_definition_tests {
         };
 
         tombi_test_lib::init_log();
+
+        for CachedFile(url, content) in &args.cached_files {
+            tombi_cache::save_to_cache(Some(&cache_path(url).await), content.as_bytes()).await?;
+        }
 
         let (service, _) = LspService::new(|client| Backend::new(client, &args.backend_options));
         let backend = service.inner();

@@ -1,6 +1,6 @@
 use std::str::FromStr;
 
-use tombi_schema_store::get_tombi_schemastore_content;
+use tombi_schema_store::{get_http_cache_file_path, get_tombi_schemastore_content};
 use tower_lsp_server::gen_lsp_types::{
     ApplyWorkspaceEditParams, ApplyWorkspaceEditRequest, CreateFile, CreateFileOptions,
     DocumentChange, OptionalVersionedTextDocumentIdentifier, TextDocumentEdit,
@@ -48,7 +48,7 @@ pub async fn resolve_local_file_uri(uri: tombi_uri::Uri) -> Option<tombi_uri::Ur
 }
 
 async fn get_cached_file_uri(uri: &tombi_uri::Uri) -> Option<tombi_uri::Uri> {
-    let cache_path = tombi_cache::get_cache_file_path(uri).await?;
+    let cache_path = get_http_cache_file_path(uri).await?;
     if !cache_path.is_file() {
         return None;
     }

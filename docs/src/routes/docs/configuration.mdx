@@ -779,7 +779,8 @@ Configure creating a file for remote content.
 
 Enable or disable creating a new file when the destination is a remote URI (`http://`, `https://` or `tombi://`) without a local file.
 
-If disabled, Tombi neither fetches the content nor creates a file, and only jumps to local files, including cached ones.
+If disabled, Tombi only jumps to local files, including cached ones, and does not fetch a destination to open it.
+Schemas are still fetched and cached as needed to resolve the definition. To avoid all requests, use the offline mode.
 Schemas embedded in Tombi (`tombi://`) have no local file, so Tombi does not jump to them.
 
 - Type: `Boolean`
@@ -804,7 +805,8 @@ Configure creating a file for remote content.
 
 Enable or disable creating a new file when the destination is a remote URI (`http://`, `https://` or `tombi://`) without a local file.
 
-If disabled, Tombi neither fetches the content nor creates a file, and only jumps to local files, including cached ones.
+If disabled, Tombi only jumps to local files, including cached ones, and does not fetch a destination to open it.
+Schemas are still fetched and cached as needed to resolve the definition. To avoid all requests, use the offline mode.
 Schemas embedded in Tombi (`tombi://`) have no local file, so Tombi does not jump to them.
 
 - Type: `Boolean`

@@ -94,7 +94,15 @@ pub async fn handle_goto_type_definition(
 
     let mut local_locations = Vec::new();
     for location in locations.unwrap_or_default() {
-        if let Some(uri) = resolve_local_file_uri(location.uri).await {
+        // A remote schema is cached under the URI it was fetched from, not under its `$id`.
+        let uri = match location.uri.scheme() {
+            "http" | "https" => schema_store
+                .schema_document_uri_for(&location.uri.into())
+                .await
+                .into(),
+            _ => location.uri,
+        };
+        if let Some(uri) = resolve_local_file_uri(uri).await {
             local_locations.push(SchemaLocation { uri, ..location });
         }
     }

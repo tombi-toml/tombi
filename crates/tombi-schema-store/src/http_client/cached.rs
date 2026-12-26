@@ -72,7 +72,7 @@ impl CachedHttpClient {
                 if matches!(uri.scheme(), "http" | "https") {
                     self.policy.check_http_url(&uri).map_err(FetchError::from)?;
                 }
-                tombi_cache::get_cache_file_path(&cache_key_uri(&uri)).await
+                get_http_cache_file_path(&uri).await
             }
             Err(_) => None,
         };
@@ -128,7 +128,7 @@ impl CachedHttpClient {
             return false;
         }
 
-        let cache_path = tombi_cache::get_cache_file_path(&cache_key_uri(&uri)).await;
+        let cache_path = get_http_cache_file_path(&uri).await;
         if let Ok(Some(_)) =
             tombi_cache::read_from_cache(cache_path.as_deref(), self.options.cache.as_ref()).await
         {
@@ -155,6 +155,13 @@ impl CachedHttpClient {
         let value = parse(content.as_bytes()).ok()?;
         Some((Bytes::from(content), Ok(value)))
     }
+}
+
+/// The path where [`CachedHttpClient`] caches the response of `uri`, whether or not it exists.
+///
+/// Nothing is fetched.
+pub async fn get_http_cache_file_path(uri: &tombi_uri::Uri) -> Option<std::path::PathBuf> {
+    tombi_cache::get_cache_file_path(&cache_key_uri(uri)).await
 }
 
 /// The cache path ignores the query and port of a URL, so fold them into an extra path

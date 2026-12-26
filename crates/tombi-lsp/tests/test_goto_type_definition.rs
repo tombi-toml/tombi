@@ -195,6 +195,34 @@ mod goto_type_definition_tests {
 
         test_goto_type_definition!(
             #[tokio::test]
+            async fn opens_cached_schema_with_another_id(
+                r#"
+                name█ = "tombi"
+                "#,
+                CreateRemoteFileDisabled,
+                CachedSchema(
+                    "https://example.org/fetched.schema.json",
+                    r#"{
+                        "$id": "https://example.com/id.schema.json",
+                        "type": "object",
+                        "properties": { "name": { "type": "string" } }
+                    }"#,
+                ),
+                tombi_lsp::backend::Options {
+                    offline: Some(true),
+                    ..Default::default()
+                },
+            ) -> Ok(
+                tombi_schema_store::get_http_cache_file_path(
+                    &"https://example.org/fetched.schema.json".parse().unwrap()
+                )
+                .await
+                .unwrap()
+            );
+        );
+
+        test_goto_type_definition!(
+            #[tokio::test]
             async fn drops_embedded_schema(
                 r#"
                 #:tombi toml-version█ = "v1.0.0"
@@ -1034,6 +1062,8 @@ mod goto_type_definition_tests {
                     backend_options: tombi_lsp::backend::Options,
                     expected_ranges: Option<Vec<tombi_text::Range>>,
                     create_remote_file_disabled: bool,
+                    cache_home: Option<tombi_test_lib::TestCacheHome>,
+                    cached_schema: Option<CachedSchema>,
                 }
 
                 #[allow(unused)]
@@ -1056,6 +1086,17 @@ mod goto_type_definition_tests {
                 impl ApplyTestArg for CreateRemoteFileDisabled {
                     fn apply(self, args: &mut TestArgs) {
                         args.create_remote_file_disabled = true;
+                    }
+                }
+
+                /// The URL and the content of a remote schema in the cache.
+                #[allow(unused)]
+                struct CachedSchema(&'static str, &'static str);
+
+                impl ApplyTestArg for CachedSchema {
+                    fn apply(self, args: &mut TestArgs) {
+                        args.cache_home = Some(tombi_test_lib::TestCacheHome::new());
+                        args.cached_schema = Some(self);
                     }
                 }
 
@@ -1122,6 +1163,23 @@ mod goto_type_definition_tests {
                     schema_items.push(tombi_config::SchemaItem::Root(tombi_config::RootSchema {
                         toml_version: None,
                         path: schema_uri.to_string(),
+                        include: vec!["*.toml".into()],
+                        exclude: None,
+                        strict: None,
+                        lint: None,
+                        format: None,
+                        overrides: None,
+                    }));
+                }
+
+                if let Some(CachedSchema(url, content)) = &args.cached_schema {
+                    let cache_path =
+                        tombi_schema_store::get_http_cache_file_path(&url.parse()?).await;
+                    tombi_cache::save_to_cache(cache_path.as_deref(), content.as_bytes()).await?;
+
+                    schema_items.push(tombi_config::SchemaItem::Root(tombi_config::RootSchema {
+                        toml_version: None,
+                        path: url.to_string(),
                         include: vec!["*.toml".into()],
                         exclude: None,
                         strict: None,
