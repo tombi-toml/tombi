@@ -41,7 +41,9 @@ impl<'a> VersionChunkIter<'a> {
         };
 
         let zeros = source.chars().take_while(|c| *c == '0').count();
-        let value = source.parse::<usize>().ok()?;
+        // Digit runs too large for `usize` saturate; `version_sort` then falls
+        // back to comparing the digit strings so the chunk is not dropped.
+        let value = source.parse::<usize>().unwrap_or(usize::MAX);
 
         Some(VersionChunk::Number {
             value,
@@ -219,14 +221,23 @@ pub fn version_sort(a: &str, b: &str) -> std::cmp::Ordering {
                     VersionChunk::Number {
                         value: va,
                         zeros: lza,
-                        ..
+                        source: sa,
                     },
                     VersionChunk::Number {
                         value: vb,
                         zeros: lzb,
-                        ..
+                        source: sb,
                     },
-                ) => match va.cmp(&vb) {
+                ) => match va.cmp(&vb).then_with(|| {
+                    if va == usize::MAX {
+                        // Saturated values: compare by magnitude of the digit strings.
+                        let sa = sa.trim_start_matches('0');
+                        let sb = sb.trim_start_matches('0');
+                        sa.len().cmp(&sb.len()).then_with(|| sa.cmp(sb))
+                    } else {
+                        std::cmp::Ordering::Equal
+                    }
+                }) {
                     std::cmp::Ordering::Equal => {
                         if lza == lzb {
                             continue;
@@ -565,6 +576,44 @@ mod test {
             "1.0.0-alpha1",
             "1.0.0-alpha.1",
             "1.0.0-alpha.beta",
+        ];
+        input.sort_by(|a, b| version_sort(a, b));
+        pretty_assertions::assert_eq!(input, expected);
+    }
+
+    #[test]
+    fn test_numbers_larger_than_usize() {
+        // 2^64 does not fit in a 64-bit `usize`, but is still greater than 2.
+        pretty_assertions::assert_eq!(
+            version_sort("v18446744073709551616", "v2"),
+            std::cmp::Ordering::Greater
+        );
+        pretty_assertions::assert_eq!(
+            version_sort("v2", "v18446744073709551616"),
+            std::cmp::Ordering::Less
+        );
+
+        // Very large numbers are compared by magnitude, not truncated.
+        pretty_assertions::assert_eq!(
+            version_sort("v99999999999999999999999", "v100000000000000000000000"),
+            std::cmp::Ordering::Less
+        );
+
+        // Text after an oversized number still takes part in the comparison.
+        pretty_assertions::assert_eq!(
+            version_sort("k99999999999999999999999a", "k99999999999999999999999b"),
+            std::cmp::Ordering::Less
+        );
+
+        let mut input = vec![
+            "pkg-100000000000000000000000",
+            "pkg-99999999999999999999999",
+            "pkg-2",
+        ];
+        let expected = vec![
+            "pkg-2",
+            "pkg-99999999999999999999999",
+            "pkg-100000000000000000000000",
         ];
         input.sort_by(|a, b| version_sort(a, b));
         pretty_assertions::assert_eq!(input, expected);
