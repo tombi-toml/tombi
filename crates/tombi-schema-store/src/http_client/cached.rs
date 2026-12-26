@@ -164,8 +164,12 @@ pub async fn get_http_cache_file_path(uri: &tombi_uri::Uri) -> Option<std::path:
     tombi_cache::get_cache_file_path(&cache_key_uri(uri)).await
 }
 
-/// The cache path ignores the query and port of a URL, so fold them into an extra path
-/// segment to keep `?revision=one` and `?revision=two` apart.
+/// The cache path ignores the query and port of a URL, so fold them into the path to keep
+/// `?revision=one` and `?revision=two` apart.
+///
+/// `schema.json` is cached as a file, so nothing can be placed under it. Its variants are
+/// placed next to it, as `schema.__<hash>.json`. Other paths are cached as a directory, so
+/// their variants are placed under it.
 fn cache_key_uri(uri: &tombi_uri::Uri) -> tombi_uri::Uri {
     use sha2::{Digest, Sha256};
 
@@ -188,7 +192,10 @@ fn cache_key_uri(uri: &tombi_uri::Uri) -> tombi_uri::Uri {
         .take(8)
         .map(|byte| format!("{byte:02x}"))
         .collect();
-    if let Ok(mut segments) = key.path_segments_mut() {
+    if let Some(stem) = key.path().strip_suffix(".json") {
+        let path = format!("{stem}.__{suffix}.json");
+        key.set_path(&path);
+    } else if let Ok(mut segments) = key.path_segments_mut() {
         segments.pop_if_empty().push(&format!("__{suffix}"));
     }
     key
@@ -310,6 +317,30 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(inner.calls(), 3);
+    }
+
+    #[tokio::test]
+    async fn json_with_and_without_query_or_port_are_cached_side_by_side() {
+        const PLAIN: &str = "https://example.invalid/schema.json";
+        const QUERY: &str = "https://example.invalid/schema.json?revision=one";
+        const PORT: &str = "https://example.invalid:8443/schema.json";
+
+        for urls in [[PLAIN, QUERY, PORT], [PORT, QUERY, PLAIN]] {
+            let _cache_home = TestCacheHome::new();
+            let inner = FakeHttpClient::new(Ok("fetched"));
+            let client = CachedHttpClient::new(
+                inner.clone(),
+                Options {
+                    offline: false,
+                    cache: cache_options(std::time::Duration::from_secs(60)),
+                },
+            );
+
+            for url in urls.iter().chain(&urls) {
+                client.get_bytes(url).await.unwrap();
+            }
+            assert_eq!(inner.calls(), urls.len(), "{urls:?}");
+        }
     }
 
     #[tokio::test]
