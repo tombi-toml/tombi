@@ -246,16 +246,14 @@ fn cache_file_path(
     cache_dir_path
 }
 
+/// Like [`get_cache_file_path`], but does not create the cache directory.
 #[cfg(not(target_arch = "wasm32"))]
-pub fn get_existing_cache_file_path(cache_file_uri: &tombi_uri::Uri) -> Option<std::path::PathBuf> {
-    let cache_file_path = cache_file_path(tombi_cache_dir_path()?, cache_file_uri);
-    cache_file_path.is_file().then_some(cache_file_path)
+pub fn try_get_cache_file_path(cache_file_uri: &tombi_uri::Uri) -> Option<std::path::PathBuf> {
+    Some(cache_file_path(tombi_cache_dir_path()?, cache_file_uri))
 }
 
 #[cfg(target_arch = "wasm32")]
-pub fn get_existing_cache_file_path(
-    _cache_file_uri: &tombi_uri::Uri,
-) -> Option<std::path::PathBuf> {
+pub fn try_get_cache_file_path(_cache_file_uri: &tombi_uri::Uri) -> Option<std::path::PathBuf> {
     None
 }
 

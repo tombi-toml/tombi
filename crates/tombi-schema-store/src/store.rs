@@ -1715,7 +1715,7 @@ impl Drop for SchemaLoadGuard {
 async fn schema_cache_version(schema_uri: &SchemaUri) -> Option<SchemaCacheVersion> {
     let path = match schema_uri.scheme() {
         "file" => tombi_uri::Uri::to_file_path(schema_uri).ok(),
-        "http" | "https" => tombi_cache::get_cache_file_path(schema_uri).await,
+        "http" | "https" => crate::get_http_cache_file_path(schema_uri).await,
         _ => None,
     }?;
 
@@ -2095,6 +2095,53 @@ mod tests {
         );
 
         let _ = std::fs::remove_file(schema_path);
+    }
+
+    #[tokio::test]
+    async fn reloads_cached_remote_schema_when_its_cache_file_changes() {
+        let _cache_home = TestCacheHome::new();
+
+        for uri in [
+            "https://example.com/schema.json",
+            "https://example.com/schema.json?revision=one",
+            "https://example.com:8443/schema.json",
+        ] {
+            let schema_uri = SchemaUri::from_str(uri).unwrap();
+            let cache_path = crate::get_http_cache_file_path(&schema_uri).await.unwrap();
+            let schema_store = SchemaStore::new_with_options(crate::Options {
+                offline: Some(true),
+                ..Default::default()
+            });
+
+            save_to_cache(Some(&cache_path), br#"{"type":"string"}"#)
+                .await
+                .unwrap();
+            let document_schema = schema_store
+                .try_get_document_schema(&schema_uri)
+                .await
+                .unwrap()
+                .unwrap();
+            std::assert_matches!(
+                document_schema.schema_view.as_deref(),
+                Some(SchemaView::String(_)),
+                "{uri}"
+            );
+
+            save_to_cache(Some(&cache_path), br#"{"type":"integer"}"#)
+                .await
+                .unwrap();
+            bump_modified(&cache_path);
+            let document_schema = schema_store
+                .try_get_document_schema(&schema_uri)
+                .await
+                .unwrap()
+                .unwrap();
+            std::assert_matches!(
+                document_schema.schema_view.as_deref(),
+                Some(SchemaView::Integer(_)),
+                "{uri}"
+            );
+        }
     }
 
     #[tokio::test]
