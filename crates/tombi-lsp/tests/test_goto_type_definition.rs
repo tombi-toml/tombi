@@ -160,7 +160,7 @@ mod goto_type_definition_tests {
                 "#,
                 SourcePath(tombi_test_lib::project_root_path().join("pyproject.toml")),
                 SchemaPath(pyproject_schema_path()),
-            ) -> Ok("https://json.schemastore.org/partial-taskipy.json");
+            ) -> Ok("https://www.schemastore.org/partial-taskipy.json");
         );
 
         test_goto_type_definition!(
@@ -174,6 +174,31 @@ mod goto_type_definition_tests {
                 SourcePath("pyproject.toml".into()),
                 SchemaPath(pyproject_schema_path()),
             ) -> Ok("tombi://www.schemastore.tombi/tombi-document-directive.json");
+        );
+    }
+
+    mod remote_schema_with_another_id {
+        use super::*;
+
+        test_goto_type_definition!(
+            #[tokio::test]
+            async fn returns_the_fetched_url_instead_of_the_id(
+                r#"
+                name█ = "tombi"
+                "#,
+                CachedSchema(
+                    "https://example.org/fetched.schema.json",
+                    r#"{
+                        "$id": "https://example.com/id.schema.json",
+                        "type": "object",
+                        "properties": { "name": { "type": "string" } }
+                    }"#,
+                ),
+                tombi_lsp::backend::Options {
+                    offline: Some(true),
+                    ..Default::default()
+                },
+            ) -> Ok("https://example.org/fetched.schema.json");
         );
     }
 

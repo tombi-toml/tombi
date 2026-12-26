@@ -197,7 +197,8 @@ impl SchemaStore {
         self.schemas.read().await.is_empty() && self.document_schemas.read().await.is_empty()
     }
 
-    /// Returns the physical file URI that owns a schema resource.
+    /// Returns the URI of the physical document that owns a schema resource: the URI it was
+    /// read from, which its `$id` may differ from.
     /// The fragment from `schema_uri` is preserved so callers can keep source ranges.
     pub async fn source_schema_uri(&self, schema_uri: &SchemaUri) -> Option<SchemaUri> {
         let fragment = schema_uri.fragment().map(ToOwned::to_owned);
@@ -210,11 +211,7 @@ impl SchemaStore {
             .get(&schema_resource_uri)
             .cloned()?;
         let schema_resources = location.schema_resources.upgrade()?;
-        let is_root = location.schema_resource_uri == *schema_resources.root_schema_resource_uri();
         let mut source_schema_uri = schema_resources.schema_document_uri().clone();
-        if is_root && source_schema_uri.scheme() != "file" {
-            return None;
-        }
         source_schema_uri.set_fragment(fragment.as_deref());
         Some(source_schema_uri)
     }
