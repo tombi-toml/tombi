@@ -389,8 +389,13 @@ enum SortableType {
     LocalTime,
 }
 
-/// Instant in UTC, then the text so that equal instants keep a fixed order.
-type OffsetDateTimeSortKey = ((i64, u32), String);
+/// Compared field by field, from top to bottom.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+struct OffsetDateTimeSortKey {
+    unix_timestamp_nanos: i128,
+    /// Tie-breaker, so that equal timestamps keep a fixed order.
+    text: String,
+}
 
 enum SortableValues<'t> {
     Boolean(
