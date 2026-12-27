@@ -458,6 +458,33 @@ escape_chars = "\\t\\n\\r\\\""
     }
 
     #[tokio::test]
+    async fn test_deserialize_multi_line_string_first_newline() {
+        #[derive(Debug, Deserialize, PartialEq)]
+        struct MultiLine {
+            basic: String,
+            literal: String,
+            blank_first_line: String,
+        }
+
+        let toml = concat!(
+            "basic = \"\"\"\r\nfoo\"\"\"\r\n",
+            "literal = '''\r\nbar'''\r\n",
+            "blank_first_line = '''\n\nbaz'''\n",
+        );
+
+        let expected = MultiLine {
+            basic: "foo".to_string(),
+            literal: "bar".to_string(),
+            blank_first_line: "\nbaz".to_string(),
+        };
+
+        let result: MultiLine = from_str_async(toml)
+            .await
+            .expect("TOML deserialization failed");
+        pretty_assertions::assert_eq!(result, expected);
+    }
+
+    #[tokio::test]
     async fn test_deserialize_numeric_boundaries() {
         #[derive(Debug, Deserialize, PartialEq)]
         struct NumericBoundaries {
