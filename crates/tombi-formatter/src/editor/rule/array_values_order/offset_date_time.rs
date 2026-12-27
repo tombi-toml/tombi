@@ -3,8 +3,13 @@ use tombi_ast_syntax::DanglingCommentGroupOr;
 use tombi_schema_store::{Accessor, CurrentSchema, SchemaContext};
 
 use crate::editor::rule::array_values_order::{
-    SortFailReason, SortableValues, try_array_values_order_by_from_item_schema,
+    OffsetDateTimeSortKey, SortFailReason, SortableValues,
+    try_array_values_order_by_from_item_schema,
 };
+
+fn sort_key(node: &tombi_document_tree_syntax::OffsetDateTime) -> OffsetDateTimeSortKey {
+    (node.value().instant(), node.to_string())
+}
 
 pub(super) async fn create_offset_date_time_sortable_values<'a, 't, 'd>(
     values_with_comma: Vec<(
@@ -24,7 +29,7 @@ pub(super) async fn create_offset_date_time_sortable_values<'a, 't, 'd>(
             (
                 tombi_ast_syntax::Value::OffsetDateTime(_),
                 tombi_document_tree_syntax::Value::OffsetDateTime(offset_date_time_node),
-            ) => sortable_values.push((offset_date_time_node.to_string(), value, comma)),
+            ) => sortable_values.push((sort_key(offset_date_time_node), value, comma)),
             (
                 tombi_ast_syntax::Value::InlineTable(inline_table),
                 tombi_document_tree_syntax::Value::Table(table_node),
@@ -61,7 +66,7 @@ pub(super) async fn create_offset_date_time_sortable_values<'a, 't, 'd>(
                                 )) = table_node.get(&key_text)
                             {
                                 sortable_values.push((
-                                    offset_date_time_node.to_string(),
+                                    sort_key(offset_date_time_node),
                                     value,
                                     comma,
                                 ));

@@ -389,6 +389,9 @@ enum SortableType {
     LocalTime,
 }
 
+/// Instant in UTC, then the text so that equal instants keep a fixed order.
+type OffsetDateTimeSortKey = ((i64, u32), String);
+
 enum SortableValues<'t> {
     Boolean(
         Vec<(
@@ -413,7 +416,7 @@ enum SortableValues<'t> {
     ),
     OffsetDateTime(
         Vec<(
-            String,
+            OffsetDateTimeSortKey,
             tombi_ast_syntax::Value<'t>,
             Option<tombi_ast_syntax::Comma<'t>>,
         )>,

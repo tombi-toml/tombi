@@ -99,6 +99,27 @@ impl OffsetDateTime {
     pub fn offset(&self) -> crate::TimeZoneOffset {
         self.offset
     }
+
+    /// The instant this value denotes, as `(seconds, nanoseconds)` in UTC.
+    /// Use it to compare values which are written with different offsets.
+    pub fn instant(&self) -> (i64, u32) {
+        // Count years from March, so that the leap day is the last day of a year.
+        let month = i64::from(self.date.month);
+        let year = i64::from(self.date.year) - i64::from(month < 3);
+        let leap_days = year.div_euclid(4) - year.div_euclid(100) + year.div_euclid(400);
+        let day_of_year = (153 * ((month + 9) % 12) + 2) / 5 + i64::from(self.date.day);
+        let days = 365 * year + leap_days + day_of_year;
+        let offset_minutes = match self.offset {
+            crate::TimeZoneOffset::Z => 0,
+            crate::TimeZoneOffset::Custom { minutes } => i64::from(minutes),
+        };
+        let seconds = days * 86_400
+            + i64::from(self.time.hour) * 3_600
+            + (i64::from(self.time.minute) - offset_minutes) * 60
+            + i64::from(self.time.second);
+
+        (seconds, self.time.nanosecond)
+    }
 }
 
 impl std::str::FromStr for OffsetDateTime {
