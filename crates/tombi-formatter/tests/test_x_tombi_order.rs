@@ -1476,6 +1476,46 @@ requires = [
 
         test_format! {
             #[tokio::test]
+            async fn test_array_values_order_ascending_offset_date_time_across_offsets(
+                r#"
+                # tombi: format.rules.array-values-order = "ascending"
+                key = [2024-02-29T23:30:00Z, 2024-03-01T01:00:00+02:00]
+                "#,
+            ) -> Ok(
+                r#"
+                # tombi: format.rules.array-values-order = "ascending"
+                key = [2024-03-01T01:00:00+02:00, 2024-02-29T23:30:00Z]
+                "#
+            )
+        }
+
+        test_format! {
+            #[tokio::test]
+            async fn test_array_values_order_ascending_offset_date_time_with_fraction(
+                r#"
+                # tombi: format.rules.array-values-order = "ascending"
+                key = [2024-01-01T00:00:00.5Z, 2024-01-01T00:00:00Z]
+                "#,
+            ) -> Ok(
+                r#"
+                # tombi: format.rules.array-values-order = "ascending"
+                key = [2024-01-01T00:00:00Z, 2024-01-01T00:00:00.5Z]
+                "#
+            )
+        }
+
+        test_format! {
+            #[tokio::test]
+            async fn test_array_values_order_descending_offset_date_time_same_instant(
+                r#"
+                # tombi: format.rules.array-values-order = "descending"
+                key = [2024-01-01T09:00:00+09:00, 2024-01-01T00:00:00Z]
+                "#,
+            ) -> Ok(source)
+        }
+
+        test_format! {
+            #[tokio::test]
             async fn test_array_with_leading_comment_directive(
                 r#"
                 # tombi: format.rules.array-values-order = "ascending"
