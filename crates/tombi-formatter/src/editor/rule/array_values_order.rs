@@ -389,6 +389,14 @@ enum SortableType {
     LocalTime,
 }
 
+/// Compared field by field, from top to bottom.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+struct OffsetDateTimeSortKey {
+    unix_timestamp_nanos: i128,
+    /// Tie-breaker, so that equal timestamps keep a fixed order.
+    text: String,
+}
+
 enum SortableValues<'t> {
     Boolean(
         Vec<(
@@ -413,7 +421,7 @@ enum SortableValues<'t> {
     ),
     OffsetDateTime(
         Vec<(
-            String,
+            OffsetDateTimeSortKey,
             tombi_ast_syntax::Value<'t>,
             Option<tombi_ast_syntax::Comma<'t>>,
         )>,

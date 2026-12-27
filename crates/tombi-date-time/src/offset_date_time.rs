@@ -99,6 +99,32 @@ impl OffsetDateTime {
     pub fn offset(&self) -> crate::TimeZoneOffset {
         self.offset
     }
+
+    /// Nanoseconds since the Unix epoch (`1970-01-01T00:00:00Z`), negative before it.
+    /// Use it to compare values which are written with different offsets.
+    ///
+    /// `i64` nanoseconds only reach the year 2262, so this returns `i128`.
+    pub fn unix_timestamp_nanos(&self) -> i128 {
+        /// `1970-01-01` in the day count below.
+        const UNIX_EPOCH_DAYS: i64 = 719_469;
+
+        // Count years from March, so that the leap day is the last day of a year.
+        let month = i64::from(self.date.month);
+        let year = i64::from(self.date.year) - i64::from(month < 3);
+        let leap_days = year.div_euclid(4) - year.div_euclid(100) + year.div_euclid(400);
+        let day_of_year = (153 * ((month + 9) % 12) + 2) / 5 + i64::from(self.date.day);
+        let days = 365 * year + leap_days + day_of_year - UNIX_EPOCH_DAYS;
+        let offset_minutes = match self.offset {
+            crate::TimeZoneOffset::Z => 0,
+            crate::TimeZoneOffset::Custom { minutes } => i64::from(minutes),
+        };
+        let seconds = days * 86_400
+            + i64::from(self.time.hour) * 3_600
+            + (i64::from(self.time.minute) - offset_minutes) * 60
+            + i64::from(self.time.second);
+
+        i128::from(seconds) * 1_000_000_000 + i128::from(self.time.nanosecond)
+    }
 }
 
 impl std::str::FromStr for OffsetDateTime {
