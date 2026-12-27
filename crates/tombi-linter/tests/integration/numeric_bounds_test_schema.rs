@@ -60,6 +60,14 @@ test_lint! {
 
 test_lint! {
     #[test]
+    fn test_integer_multiple_of_zero_does_not_panic(
+        "integer_multiple_of_zero = 1",
+        SchemaPath(schema_path()),
+    ) -> Ok(_)
+}
+
+test_lint! {
+    #[test]
     fn test_float_maximum_is_inclusive(
         "float_maximum = 10.5",
         SchemaPath(schema_path()),
