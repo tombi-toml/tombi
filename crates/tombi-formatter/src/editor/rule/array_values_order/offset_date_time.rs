@@ -8,7 +8,10 @@ use crate::editor::rule::array_values_order::{
 };
 
 fn sort_key(node: &tombi_document_tree_syntax::OffsetDateTime) -> OffsetDateTimeSortKey {
-    (node.value().instant(), node.to_string())
+    OffsetDateTimeSortKey {
+        unix_timestamp_nanos: node.value().unix_timestamp_nanos(),
+        text: node.to_string(),
+    }
 }
 
 pub(super) async fn create_offset_date_time_sortable_values<'a, 't, 'd>(
