@@ -170,6 +170,10 @@ pub fn inline_table_to_dot_keys_code_action(
                 return None;
             }
             let (key, value) = table.key_values().iter().next()?;
+            // Only the first key would get the parent key in front of it.
+            if !is_single_key_value(value) {
+                return None;
+            }
 
             Some(CodeAction {
                 title: CodeActionRefactorRewriteName::InlineTableToDottedKeys.to_string(),
