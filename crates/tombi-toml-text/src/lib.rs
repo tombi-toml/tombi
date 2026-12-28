@@ -76,14 +76,21 @@ pub fn try_from_multi_line_basic_string(
     value: &str,
     toml_version: TomlVersion,
 ) -> Result<Cow<'_, str>, ParseError> {
-    let content = &value[3..value.len() - 3];
-    let content = content.strip_prefix('\n').unwrap_or(content);
+    let content = trim_first_newline(&value[3..value.len() - 3]);
     parse_basic_string(content, toml_version, true)
 }
 
 pub fn try_from_multi_line_literal_string(value: &str) -> Result<Cow<'_, str>, ParseError> {
-    let content = value[3..value.len() - 3].trim_start_matches('\n');
+    let content = trim_first_newline(&value[3..value.len() - 3]);
     parse_literal_string(content, true)
+}
+
+/// Only the newline immediately following the opening delimiter is trimmed.
+fn trim_first_newline(content: &str) -> &str {
+    content
+        .strip_prefix("\r\n")
+        .or_else(|| content.strip_prefix('\n'))
+        .unwrap_or(content)
 }
 
 pub fn parse_basic_string(
