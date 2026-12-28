@@ -371,7 +371,7 @@ async fn validate_integer_schema(
     }
 
     if let Some(multiple_of) = &integer_schema.multiple_of
-        && value % *multiple_of != 0
+        && value.checked_rem(*multiple_of).is_some_and(|rem| rem != 0)
     {
         assertion_failed = true;
         let level = lint_rules
