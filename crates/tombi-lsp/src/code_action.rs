@@ -64,7 +64,7 @@ pub fn dot_keys_to_inline_table_code_action(
     let (accessor, value) = dig_accessors(document_tree, &accessors[..accessors.len() - 1])?;
 
     match (accessor, value) {
-        (Accessor::Key(parent_key), tombi_document_tree_syntax::Value::Table(table))
+        (Accessor::Key(_), tombi_document_tree_syntax::Value::Table(table))
             if table.len() == 1
                 && matches!(
                     parent_key_context.kind,
@@ -73,6 +73,13 @@ pub fn dot_keys_to_inline_table_code_action(
                 && !matches!(table.kind(), TableKind::InlineTable { .. }) =>
         {
             let (key, value) = table.key_values().iter().next().unwrap();
+            // An inline table cannot be extended, so every key under it has to come from the
+            // one key-value being converted.
+            if !is_single_key_value(value) {
+                return None;
+            }
+            // Copy the keys as written, so that quoted keys stay quoted.
+            let source = line_index.text();
 
             Some(CodeAction {
                 title: CodeActionRefactorRewriteName::DottedKeysToInlineTable.to_string(),
@@ -96,8 +103,8 @@ pub fn dot_keys_to_inline_table_code_action(
                                     .into_lsp(line_index, encoding),
                                     new_text: format!(
                                         "{} = {{ {}{}",
-                                        parent_key,
-                                        key.value(),
+                                        &source[parent_key_context.span],
+                                        &source[key.span()],
                                         if table.kind() == TableKind::KeyValue {
                                             " = "
                                         } else {
@@ -119,6 +126,18 @@ pub fn dot_keys_to_inline_table_code_action(
             })
         }
         _ => None,
+    }
+}
+
+/// Whether `value` is defined by one key-value, i.e. no dotted table under it has several keys.
+fn is_single_key_value(value: &tombi_document_tree_syntax::Value<'_>) -> bool {
+    match value {
+        tombi_document_tree_syntax::Value::Table(table)
+            if !matches!(table.kind(), TableKind::InlineTable { .. }) =>
+        {
+            table.len() == 1 && table.key_values().values().all(is_single_key_value)
+        }
+        _ => true,
     }
 }
 

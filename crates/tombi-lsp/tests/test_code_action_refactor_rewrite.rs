@@ -86,6 +86,46 @@ impl CachedResponseSpec {
 
 pub struct UseCacheResponses(pub Vec<CachedResponseSpec>);
 
+/// Applies LSP edits, whose ranges all refer to the original text and count columns in UTF-16.
+fn apply_edits(
+    line_index: &tombi_text::LineIndex,
+    edits: Vec<tower_lsp_server::gen_lsp_types::Edit>,
+) -> String {
+    use tombi_text::IntoLsp;
+
+    let mut edits = edits
+        .into_iter()
+        .map(|edit| {
+            let tower_lsp_server::gen_lsp_types::Edit::TextEdit(edit) = edit else {
+                panic!("unsupported edit: {edit:?}");
+            };
+            let start: tombi_text::Offset = edit
+                .range
+                .start
+                .into_lsp(line_index, tombi_text::EncodingKind::Utf16);
+            let end: tombi_text::Offset = edit
+                .range
+                .end
+                .into_lsp(line_index, tombi_text::EncodingKind::Utf16);
+            (tombi_text::Span::new(start, end), edit.new_text)
+        })
+        .collect::<Vec<_>>();
+    // The sort is stable, so insertions at the same position keep their order.
+    edits.sort_by_key(|(span, _)| span.start);
+
+    let text = line_index.text();
+    let mut new_text = String::with_capacity(text.len());
+    let mut last_end = tombi_text::Offset::new(0);
+    for (span, replacement) in edits {
+        assert!(last_end <= span.start, "edits must not overlap");
+        new_text.push_str(&text[tombi_text::Span::new(last_end, span.start)]);
+        new_text.push_str(&replacement);
+        last_end = span.end;
+    }
+    new_text.push_str(&text[tombi_text::Span::new(last_end, tombi_text::Offset::of(text))]);
+    new_text
+}
+
 mod refactor_rewrite {
     mod common {
         use tombi_lsp::code_action::CodeActionRefactorRewriteName;
@@ -132,6 +172,73 @@ mod refactor_rewrite {
                 foo = { bar.baz = 1 } # comment
                 "#
             ));
+        }
+
+        test_code_action_refactor_rewrite! {
+            #[tokio::test]
+            async fn quoted_dotted_key_to_inline_table(
+                r#"
+                "ruamel.yaml".version█ = "0.18"
+                "#,
+                Select(CodeActionRefactorRewriteName::DottedKeysToInlineTable),
+            ) -> Ok(Some(
+                r#"
+                "ruamel.yaml" = { version = "0.18" }
+                "#
+            ));
+        }
+
+        test_code_action_refactor_rewrite! {
+            #[tokio::test]
+            async fn dotted_quoted_child_key_to_inline_table(
+                r#"
+                project."my key"█ = 1
+                "#,
+                Select(CodeActionRefactorRewriteName::DottedKeysToInlineTable),
+            ) -> Ok(Some(
+                r#"
+                project = { "my key" = 1 }
+                "#
+            ));
+        }
+
+        test_code_action_refactor_rewrite! {
+            #[tokio::test]
+            async fn non_ascii_dotted_keys_to_inline_table(
+                r#"
+                "日本 語"."キー 😀"█ = "値"
+                "#,
+                Select(CodeActionRefactorRewriteName::DottedKeysToInlineTable),
+            ) -> Ok(Some(
+                r#"
+                "日本 語" = { "キー 😀" = "値" }
+                "#
+            ));
+        }
+
+        test_code_action_refactor_rewrite! {
+            #[tokio::test]
+            async fn non_ascii_inline_table_to_dotted_keys(
+                r#"
+                "日本 語" = { "キー 😀" = █"値" } # コメント
+                "#,
+                Select(CodeActionRefactorRewriteName::InlineTableToDottedKeys),
+            ) -> Ok(Some(
+                r#"
+                "日本 語"."キー 😀" = "値" # コメント
+                "#
+            ));
+        }
+
+        test_code_action_refactor_rewrite! {
+            #[tokio::test]
+            async fn dotted_keys_of_several_key_values_to_inline_table(
+                r#"
+                a.b█.c = 1
+                a.b.d = 2
+                "#,
+                Select(CodeActionRefactorRewriteName::DottedKeysToInlineTable),
+            ) -> Ok(None);
         }
 
         test_code_action_refactor_rewrite! {
@@ -2556,7 +2663,7 @@ mod refactor_rewrite {
                         let mut new_text = toml_text.clone();
 
                         if let Some(document_changes) = edit.document_changes {
-                            let mut all_edits: Vec<_> = document_changes
+                            let all_edits: Vec<_> = document_changes
                                 .into_iter()
                                 .filter_map(|change| match change {
                                     tower_lsp_server::gen_lsp_types::DocumentChange::TextDocumentEdit(
@@ -2566,47 +2673,7 @@ mod refactor_rewrite {
                                 })
                                 .flatten()
                                 .collect();
-                            // Sort by range.start in descending order to apply edits from the end of the text.
-                            all_edits.sort_by(|a, b| {
-                                let a = match a {
-                                    tower_lsp_server::gen_lsp_types::Edit::TextEdit(e) => &e.range.start,
-                                    _ => return std::cmp::Ordering::Equal,
-                                };
-                                let b = match b {
-                                    tower_lsp_server::gen_lsp_types::Edit::TextEdit(e) => &e.range.start,
-                                    _ => return std::cmp::Ordering::Equal,
-                                };
-                                b.line.cmp(&a.line).then(b.character.cmp(&a.character))
-                            });
-                            // Apply all edits using a single string buffer and byte offsets.
-                            let mut line_offsets = Vec::new();
-                            let mut acc = 0;
-                            for line in new_text.lines() {
-                                line_offsets.push(acc);
-                                acc += line.len() + 1; // +1 for '\n'
-                            }
-                            let mut text = new_text.clone();
-                            for text_edit in all_edits {
-                                if let tower_lsp_server::gen_lsp_types::Edit::TextEdit(edit) = text_edit {
-                                    let start_line = edit.range.start.line as usize;
-                                    let start_char = edit.range.start.character as usize;
-                                    let end_line = edit.range.end.line as usize;
-                                    let end_char = edit.range.end.character as usize;
-                                    let start =
-                                        line_offsets.get(start_line).copied().unwrap_or(0) + start_char;
-                                    let end =
-                                        line_offsets.get(end_line).copied().unwrap_or(0) + end_char;
-                                    text.replace_range(start..end, &edit.new_text);
-                                    // Recalculate line offsets after each edit to ensure correct byte positions.
-                                    line_offsets.clear();
-                                    acc = 0;
-                                    for line in text.lines() {
-                                        line_offsets.push(acc);
-                                        acc += line.len() + 1;
-                                    }
-                                }
-                            }
-                            new_text = text;
+                            new_text = $crate::apply_edits(&line_index, all_edits);
                         }
                         pretty_assertions::assert_eq!(new_text, textwrap::dedent(expected).trim());
                         Ok(())
