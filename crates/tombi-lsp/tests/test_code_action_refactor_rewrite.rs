@@ -243,6 +243,15 @@ mod refactor_rewrite {
 
         test_code_action_refactor_rewrite! {
             #[tokio::test]
+            async fn inline_table_of_several_dotted_keys_to_dotted_keys(
+                r#"
+                foo = { bar█.baz = 1, bar.qux = 2 }
+                "#,
+            ) -> Ok(None);
+        }
+
+        test_code_action_refactor_rewrite! {
+            #[tokio::test]
             async fn inline_table_to_dotted_keys(
                 r#"
                 foo = { bar = █1 }
