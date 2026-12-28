@@ -323,7 +323,6 @@ impl<'a> serde::Serializer for &'a mut ValueSerializer<'a> {
 
     fn serialize_seq(self, len: Option<usize>) -> Result<Self::SerializeSeq, Self::Error> {
         Ok(SerializeArray {
-            kind: tombi_document::ArrayKind::ArrayOfTable,
             accessors: self.accessors,
             values: match len {
                 Some(len) => Vec::with_capacity(len),
@@ -334,7 +333,6 @@ impl<'a> serde::Serializer for &'a mut ValueSerializer<'a> {
 
     fn serialize_tuple(self, len: usize) -> Result<Self::SerializeTuple, Self::Error> {
         Ok(SerializeArray {
-            kind: tombi_document::ArrayKind::ArrayOfTable,
             accessors: self.accessors,
             values: Vec::with_capacity(len),
         })
@@ -346,7 +344,6 @@ impl<'a> serde::Serializer for &'a mut ValueSerializer<'a> {
         len: usize,
     ) -> Result<Self::SerializeTupleStruct, Self::Error> {
         Ok(SerializeArray {
-            kind: tombi_document::ArrayKind::ArrayOfTable,
             accessors: self.accessors,
             values: Vec::with_capacity(len),
         })
@@ -360,7 +357,6 @@ impl<'a> serde::Serializer for &'a mut ValueSerializer<'a> {
         len: usize,
     ) -> Result<Self::SerializeTupleVariant, Self::Error> {
         Ok(SerializeArray {
-            kind: tombi_document::ArrayKind::ArrayOfTable,
             accessors: self.accessors,
             values: Vec::with_capacity(len),
         })
@@ -406,7 +402,6 @@ impl<'a> serde::Serializer for &'a mut ValueSerializer<'a> {
 
 // Sequence serialization
 pub struct SerializeArray<'a> {
-    kind: tombi_document::ArrayKind,
     accessors: &'a [tombi_schema_store::Accessor],
     values: Vec<tombi_document::Value>,
 }
@@ -419,7 +414,7 @@ impl serde::ser::SerializeSeq for SerializeArray<'_> {
     where
         T: ?Sized + Serialize,
     {
-        let Some(mut value) = value.serialize(&mut ValueSerializer {
+        let Some(value) = value.serialize(&mut ValueSerializer {
             accessors: self.accessors,
         })?
         else {
@@ -430,38 +425,28 @@ impl serde::ser::SerializeSeq for SerializeArray<'_> {
                 tombi_schema_store::Accessors::from(accessors),
             ));
         };
-        match &mut value {
-            tombi_document::Value::Boolean(_)
-            | tombi_document::Value::Integer(_)
-            | tombi_document::Value::Float(_)
-            | tombi_document::Value::String(_)
-            | tombi_document::Value::LocalDate(_)
-            | tombi_document::Value::LocalDateTime(_)
-            | tombi_document::Value::LocalTime(_)
-            | tombi_document::Value::OffsetDateTime(_) => {
-                self.kind = tombi_document::ArrayKind::Array;
-            }
-            tombi_document::Value::Array(array) => {
-                if self.kind == tombi_document::ArrayKind::Array {
-                    let array_kind = array.kind_mut();
-                    *array_kind = tombi_document::ArrayKind::Array;
-                }
-            }
-            tombi_document::Value::Table(table) => {
-                if self.kind == tombi_document::ArrayKind::Array {
-                    let table_kind = table.kind_mut();
-                    *table_kind = tombi_document::TableKind::InlineTable;
-                }
-            }
-        }
         self.values.push(value);
 
         Ok(())
     }
 
     fn end(self) -> Result<Self::Ok, Self::Error> {
-        let mut array = tombi_document::Array::new(self.kind);
-        for value in self.values {
+        // `[[key]]` can only express a non-empty array whose values are all tables.
+        let is_array_of_table = !self.values.is_empty()
+            && self
+                .values
+                .iter()
+                .all(|value| matches!(value, tombi_document::Value::Table(_)));
+
+        let mut array = tombi_document::Array::new(if is_array_of_table {
+            tombi_document::ArrayKind::ArrayOfTable
+        } else {
+            tombi_document::ArrayKind::Array
+        });
+        for mut value in self.values {
+            if !is_array_of_table {
+                force_inline(&mut value);
+            }
             array.push(value);
         }
         Ok(Some(tombi_document::Value::Array(array)))
@@ -1288,6 +1273,117 @@ not_a_number = nan
 [map]
 "org.example" = 1
 "two words" = 2
+"#;
+
+        toml_text_assert_eq!(toml, expected);
+    }
+
+    #[tokio::test]
+    async fn test_serialize_array_of_tables_with_nested_tables() {
+        #[derive(Serialize)]
+        struct Test {
+            items: Vec<Item>,
+        }
+
+        #[derive(Serialize)]
+        struct Item {
+            sub: Sub,
+            children: Vec<Sub>,
+            name: String,
+        }
+
+        #[derive(Serialize)]
+        struct Sub {
+            x: i32,
+            y: i32,
+        }
+
+        let test = Test {
+            items: vec![
+                Item {
+                    sub: Sub { x: 1, y: 2 },
+                    children: vec![Sub { x: 3, y: 4 }, Sub { x: 5, y: 6 }],
+                    name: "a".to_string(),
+                },
+                Item {
+                    sub: Sub { x: 7, y: 8 },
+                    children: vec![],
+                    name: "b".to_string(),
+                },
+            ],
+        };
+
+        let toml = to_string_async(&test)
+            .await
+            .expect("TOML serialization failed");
+        let expected = r#"
+[[items]]
+name = "a"
+
+[items.sub]
+x = 1
+y = 2
+
+[[items.children]]
+x = 3
+y = 4
+
+[[items.children]]
+x = 5
+y = 6
+
+[[items]]
+children = []
+name = "b"
+
+[items.sub]
+x = 7
+y = 8
+"#;
+
+        toml_text_assert_eq!(toml, expected);
+    }
+
+    #[tokio::test]
+    async fn test_serialize_arrays_that_are_not_array_of_tables() {
+        #[derive(Serialize)]
+        #[serde(untagged)]
+        enum Value {
+            Integer(i32),
+            Table { nested: Nested },
+        }
+
+        #[derive(Serialize)]
+        struct Nested {
+            x: i32,
+        }
+
+        #[derive(Serialize)]
+        struct Test {
+            empty: Vec<i32>,
+            matrix: Vec<Vec<i32>>,
+            table_first: Vec<Value>,
+            table_last: Vec<Value>,
+        }
+
+        let table = || Value::Table {
+            nested: Nested { x: 1 },
+        };
+        let test = Test {
+            empty: vec![],
+            matrix: vec![vec![1, 2], vec![]],
+            table_first: vec![table(), Value::Integer(2)],
+            table_last: vec![Value::Integer(2), table()],
+        };
+
+        let toml = to_string_async(&test)
+            .await
+            .expect("TOML serialization failed");
+        let expected = r#"
+empty = []
+matrix = [[1, 2], []]
+table_first = [{ nested = { x = 1 } }, 2]
+table_last = [2, { nested = { x = 1 } }]
 "#;
 
         toml_text_assert_eq!(toml, expected);
