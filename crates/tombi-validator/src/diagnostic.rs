@@ -91,6 +91,21 @@ pub enum DiagnosticKind {
     IntegerMultipleOf { multiple_of: i64, actual: i64 },
 
     #[error("the value must be ≤ {maximum}, but found {actual}")]
+    IntegerNumberMaximum { maximum: f64, actual: i64 },
+
+    #[error("the value must be ≥ {minimum}, but found {actual}")]
+    IntegerNumberMinimum { minimum: f64, actual: i64 },
+
+    #[error("the value must be < {exclusive_maximum}, but found {actual}")]
+    IntegerNumberExclusiveMaximum { exclusive_maximum: f64, actual: i64 },
+
+    #[error("the value must be > {exclusive_minimum}, but found {actual}")]
+    IntegerNumberExclusiveMinimum { exclusive_minimum: f64, actual: i64 },
+
+    #[error("the value {actual} is not a multiple of {multiple_of}")]
+    IntegerNumberMultipleOf { multiple_of: f64, actual: i64 },
+
+    #[error("the value must be ≤ {maximum}, but found {actual}")]
     FloatMaximum { maximum: f64, actual: f64 },
 
     #[error("the value must be ≥ {minimum}, but found {actual}")]
@@ -204,15 +219,22 @@ impl DiagnosticKind {
             DiagnosticKind::TypeMismatch { .. } => "jsonschema/type-mismatch",
             DiagnosticKind::Const { .. } => "jsonschema/const",
             DiagnosticKind::Enum { .. } => "jsonschema/enum",
-            DiagnosticKind::IntegerMaximum { .. } => "jsonschema/integer-maximum",
-            DiagnosticKind::IntegerMinimum { .. } => "jsonschema/integer-minimum",
-            DiagnosticKind::IntegerExclusiveMaximum { .. } => {
+            DiagnosticKind::IntegerMaximum { .. } | DiagnosticKind::IntegerNumberMaximum { .. } => {
+                "jsonschema/integer-maximum"
+            }
+            DiagnosticKind::IntegerMinimum { .. } | DiagnosticKind::IntegerNumberMinimum { .. } => {
+                "jsonschema/integer-minimum"
+            }
+            DiagnosticKind::IntegerExclusiveMaximum { .. }
+            | DiagnosticKind::IntegerNumberExclusiveMaximum { .. } => {
                 "jsonschema/integer-exclusive-maximum"
             }
-            DiagnosticKind::IntegerExclusiveMinimum { .. } => {
+            DiagnosticKind::IntegerExclusiveMinimum { .. }
+            | DiagnosticKind::IntegerNumberExclusiveMinimum { .. } => {
                 "jsonschema/integer-exclusive-minimum"
             }
-            DiagnosticKind::IntegerMultipleOf { .. } => "jsonschema/integer-multiple-of",
+            DiagnosticKind::IntegerMultipleOf { .. }
+            | DiagnosticKind::IntegerNumberMultipleOf { .. } => "jsonschema/integer-multiple-of",
             DiagnosticKind::FloatMaximum { .. } => "jsonschema/float-maximum",
             DiagnosticKind::FloatMinimum { .. } => "jsonschema/float-minimum",
             DiagnosticKind::FloatExclusiveMaximum { .. } => "jsonschema/float-exclusive-maximum",

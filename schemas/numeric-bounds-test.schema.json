@@ -45,6 +45,26 @@
     "float_exclusive_minimum": {
       "type": "number",
       "exclusiveMinimum": 10
+    },
+    "float_maximum_fraction": {
+      "type": "number",
+      "maximum": 1.5
+    },
+    "float_minimum_fraction": {
+      "type": "number",
+      "minimum": 1.5
+    },
+    "float_exclusive_maximum_fraction": {
+      "type": "number",
+      "exclusiveMaximum": 1.5
+    },
+    "float_exclusive_minimum_fraction": {
+      "type": "number",
+      "exclusiveMinimum": 0.5
+    },
+    "float_multiple_of_fraction": {
+      "type": "number",
+      "multipleOf": 2.5
     }
   }
 }
