@@ -76,19 +76,25 @@ pub enum DiagnosticKind {
     },
 
     #[error("the value must be ≤ {maximum}, but found {actual}")]
-    IntegerMaximum { maximum: i64, actual: i64 },
+    IntegerMaximum { maximum: String, actual: i64 },
 
     #[error("the value must be ≥ {minimum}, but found {actual}")]
-    IntegerMinimum { minimum: i64, actual: i64 },
+    IntegerMinimum { minimum: String, actual: i64 },
 
     #[error("the value must be < {exclusive_maximum}, but found {actual}")]
-    IntegerExclusiveMaximum { exclusive_maximum: i64, actual: i64 },
+    IntegerExclusiveMaximum {
+        exclusive_maximum: String,
+        actual: i64,
+    },
 
     #[error("the value must be > {exclusive_minimum}, but found {actual}")]
-    IntegerExclusiveMinimum { exclusive_minimum: i64, actual: i64 },
+    IntegerExclusiveMinimum {
+        exclusive_minimum: String,
+        actual: i64,
+    },
 
     #[error("the value {actual} is not a multiple of {multiple_of}")]
-    IntegerMultipleOf { multiple_of: i64, actual: i64 },
+    IntegerMultipleOf { multiple_of: String, actual: i64 },
 
     #[error("the value must be ≤ {maximum}, but found {actual}")]
     FloatMaximum { maximum: f64, actual: f64 },

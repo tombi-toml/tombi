@@ -246,7 +246,7 @@ async fn validate_integer_schema(
 
         crate::Diagnostic {
             kind: Box::new(crate::DiagnosticKind::IntegerMaximum {
-                maximum: *maximum,
+                maximum: maximum.to_string(),
                 actual: value,
             }),
             span,
@@ -281,7 +281,7 @@ async fn validate_integer_schema(
 
         crate::Diagnostic {
             kind: Box::new(crate::DiagnosticKind::IntegerMinimum {
-                minimum: *minimum,
+                minimum: minimum.to_string(),
                 actual: value,
             }),
             span,
@@ -316,7 +316,7 @@ async fn validate_integer_schema(
 
         crate::Diagnostic {
             kind: Box::new(crate::DiagnosticKind::IntegerExclusiveMaximum {
-                exclusive_maximum: *exclusive_maximum,
+                exclusive_maximum: exclusive_maximum.to_string(),
                 actual: value,
             }),
             span,
@@ -351,7 +351,7 @@ async fn validate_integer_schema(
 
         crate::Diagnostic {
             kind: Box::new(crate::DiagnosticKind::IntegerExclusiveMinimum {
-                exclusive_minimum: *exclusive_minimum,
+                exclusive_minimum: exclusive_minimum.to_string(),
                 actual: value,
             }),
             span,
@@ -386,7 +386,7 @@ async fn validate_integer_schema(
 
         crate::Diagnostic {
             kind: Box::new(crate::DiagnosticKind::IntegerMultipleOf {
-                multiple_of: *multiple_of,
+                multiple_of: multiple_of.to_string(),
                 actual: value,
             }),
             span,
@@ -528,7 +528,7 @@ async fn validate_float_schema_for_integer(
 
         crate::Diagnostic {
             kind: Box::new(crate::DiagnosticKind::IntegerMaximum {
-                maximum: *maximum as i64,
+                maximum: maximum.to_string(),
                 actual: value as i64,
             }),
             span,
@@ -552,7 +552,7 @@ async fn validate_float_schema_for_integer(
 
         crate::Diagnostic {
             kind: Box::new(crate::DiagnosticKind::IntegerMinimum {
-                minimum: *minimum as i64,
+                minimum: minimum.to_string(),
                 actual: value as i64,
             }),
             span,
@@ -576,7 +576,7 @@ async fn validate_float_schema_for_integer(
 
         crate::Diagnostic {
             kind: Box::new(crate::DiagnosticKind::IntegerExclusiveMaximum {
-                exclusive_maximum: *exclusive_maximum as i64,
+                exclusive_maximum: exclusive_maximum.to_string(),
                 actual: value as i64,
             }),
             span,
@@ -600,7 +600,7 @@ async fn validate_float_schema_for_integer(
 
         crate::Diagnostic {
             kind: Box::new(crate::DiagnosticKind::IntegerExclusiveMinimum {
-                exclusive_minimum: *exclusive_minimum as i64,
+                exclusive_minimum: exclusive_minimum.to_string(),
                 actual: value as i64,
             }),
             span,
@@ -625,7 +625,7 @@ async fn validate_float_schema_for_integer(
 
         crate::Diagnostic {
             kind: Box::new(crate::DiagnosticKind::IntegerMultipleOf {
-                multiple_of: *multiple_of as i64,
+                multiple_of: multiple_of.to_string(),
                 actual: value as i64,
             }),
             span,
