@@ -26,6 +26,10 @@
       "type": "integer",
       "exclusiveMinimum": 10
     },
+    "integer_multiple_of_zero": {
+      "type": "integer",
+      "multipleOf": 0
+    },
     "float_maximum": {
       "type": "number",
       "maximum": 10
