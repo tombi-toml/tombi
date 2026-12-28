@@ -136,6 +136,45 @@ mod refactor_rewrite {
 
         test_code_action_refactor_rewrite! {
             #[tokio::test]
+            async fn quoted_dotted_key_to_inline_table(
+                r#"
+                "ruamel.yaml".version█ = "0.18"
+                "#,
+                Select(CodeActionRefactorRewriteName::DottedKeysToInlineTable),
+            ) -> Ok(Some(
+                r#"
+                "ruamel.yaml" = { version = "0.18" }
+                "#
+            ));
+        }
+
+        test_code_action_refactor_rewrite! {
+            #[tokio::test]
+            async fn dotted_quoted_child_key_to_inline_table(
+                r#"
+                project."my key"█ = 1
+                "#,
+                Select(CodeActionRefactorRewriteName::DottedKeysToInlineTable),
+            ) -> Ok(Some(
+                r#"
+                project = { "my key" = 1 }
+                "#
+            ));
+        }
+
+        test_code_action_refactor_rewrite! {
+            #[tokio::test]
+            async fn dotted_keys_of_several_key_values_to_inline_table(
+                r#"
+                a.b█.c = 1
+                a.b.d = 2
+                "#,
+                Select(CodeActionRefactorRewriteName::DottedKeysToInlineTable),
+            ) -> Ok(None);
+        }
+
+        test_code_action_refactor_rewrite! {
+            #[tokio::test]
             async fn inline_table_to_dotted_keys(
                 r#"
                 foo = { bar = █1 }
