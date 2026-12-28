@@ -2691,6 +2691,7 @@ dependencies = [
  "nu-ansi-term",
  "percent-encoding",
  "pretty_assertions",
+ "rustix",
  "serde_json",
  "serde_tombi",
  "sha2",
@@ -2710,9 +2711,11 @@ dependencies = [
  "tombi-parser",
  "tombi-regex",
  "tombi-schema-store",
+ "tombi-test-lib",
  "tombi-text",
  "tower",
  "tower-lsp-server",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

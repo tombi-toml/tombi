@@ -24,7 +24,7 @@ serde_tombi.workspace = true
 sha2.workspace = true
 similar = { workspace = true, features = ["inline"] }
 thiserror.workspace = true
-tokio = { workspace = true, features = ["io-std", "macros", "rt", "sync"] }
+tokio = { workspace = true, features = ["io-std", "io-util", "macros", "net", "rt", "sync", "time"] }
 tombi-cache.workspace = true
 tombi-cli-options.workspace = true
 tombi-config.workspace = true
@@ -43,10 +43,16 @@ tower-lsp-server = { workspace = true, features = ["runtime-tokio"] }
 [dev-dependencies]
 pretty_assertions.workspace = true
 tempfile.workspace = true
-tokio = { workspace = true, features = ["io-util", "time"] }
+tombi-test-lib.workspace = true
 
 [build-dependencies]
 tombi-regex.workspace = true
+
+[target."cfg(unix)".dependencies]
+rustix = { workspace = true, features = ["process"] }
+
+[target."cfg(windows)".dependencies]
+windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_System_Threading"] }
 
 [lints]
 workspace = true

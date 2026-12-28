@@ -3,3 +3,22 @@
 Tombi supports the Language Server Protocol.
 Since the VSCode extension also supports it,
 you can use code completion and error display for TOML code.
+
+## Communication Channel
+
+`tombi lsp` starts the language server. By default, it communicates over stdin and stdout.
+The following options, recommended by the [LSP specification](https://microsoft.github.io/language-server-protocol/specifications/lsp/3.17/specification/#implementationConsiderations), choose another channel.
+
+| Option | Channel |
+| --- | --- |
+| `--stdio` | stdin and stdout (default) |
+| `--pipe <NAME>` | Named pipe (Windows) or socket file (Linux, macOS) |
+| `--socket <PORT>`, `--port <PORT>` | TCP port on `127.0.0.1` |
+| `--node-ipc` | IPC channel of the parent Node.js process |
+
+- Only one channel can be chosen.
+- With `--pipe` and `--socket`, the client listens and the server connects to it.
+- `--node-ipc` requires the `json` serialization, which is the default of Node.js, and is not supported on Windows.
+
+Add `--clientProcessId <PID>` to any channel to stop the server when the process of the editor is gone,
+even if the editor crashed without closing the channel.

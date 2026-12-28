@@ -40,6 +40,13 @@ pub enum Error {
         source: std::io::Error,
     },
 
+    #[error("cannot connect to the LSP client at {address} [{source}]")]
+    LspConnectFailed {
+        address: String,
+        #[source]
+        source: std::io::Error,
+    },
+
     #[error("stdin failed to parse")]
     StdinParseFailed,
 
