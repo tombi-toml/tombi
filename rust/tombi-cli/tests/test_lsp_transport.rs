@@ -4,6 +4,7 @@ use std::{
     io::{BufRead, BufReader, Read, Write},
     net::TcpListener,
     process::{Child, Command, ExitStatus, Stdio},
+    sync::mpsc::{RecvTimeoutError, Sender, channel},
     time::{Duration, Instant},
 };
 
@@ -14,6 +15,8 @@ const TIMEOUT: Duration = Duration::from_secs(20);
 
 struct Server {
     child: Child,
+    /// Dropped with the server, which stops the watchdog.
+    _watchdog: Sender<()>,
     _cache_home: TestCacheHome,
 }
 
@@ -37,6 +40,7 @@ impl Server {
         configure(&mut command);
         Self {
             child: command.spawn().unwrap(),
+            _watchdog: start_watchdog(),
             _cache_home: cache_home,
         }
     }
@@ -63,6 +67,24 @@ impl Server {
             .unwrap();
         pretty_assertions::assert_eq!(String::from_utf8(stdout).unwrap(), "");
     }
+}
+
+/// Fails instead of hanging in a blocking `accept` or read if the server does
+/// not connect or answer.
+fn start_watchdog() -> Sender<()> {
+    let (sender, receiver) = channel();
+    let test = std::thread::current().name().unwrap_or_default().to_owned();
+    std::thread::spawn(move || {
+        if receiver.recv_timeout(TIMEOUT * 2) == Err(RecvTimeoutError::Timeout) {
+            // `eprintln!` would be captured by the test harness and lost in the abort.
+            let _ = writeln!(
+                std::io::stderr(),
+                "{test}: the server did not connect or answer in time"
+            );
+            std::process::abort();
+        }
+    });
+    sender
 }
 
 impl Drop for Server {
@@ -261,9 +283,11 @@ mod unix {
         write_frame(server.child.stdin.as_mut().unwrap(), &initialize_request());
         let answer = read_frame(&mut BufReader::new(server.child.stdout.as_mut().unwrap()));
         client.kill().unwrap();
-        client.wait().unwrap();
         pretty_assertions::assert_eq!(answer["id"], 1);
-        // The stdin of the server is still open: only the watch ends it.
-        pretty_assertions::assert_eq!(server.wait().code(), Some(1));
+        // The stdin of the server is still open: only the watch ends it, even
+        // though the client is not reaped yet.
+        let status = server.wait();
+        client.wait().unwrap();
+        pretty_assertions::assert_eq!(status.code(), Some(1));
     }
 }

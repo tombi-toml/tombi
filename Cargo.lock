@@ -2687,6 +2687,7 @@ dependencies = [
  "clap_complete",
  "env_logger",
  "itertools 0.14.0",
+ "libc",
  "log",
  "nu-ansi-term",
  "percent-encoding",

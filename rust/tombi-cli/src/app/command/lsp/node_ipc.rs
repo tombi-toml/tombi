@@ -33,7 +33,7 @@ mod unsupported {
 mod unix {
     use std::{
         os::{
-            fd::{BorrowedFd, RawFd},
+            fd::{FromRawFd as _, OwnedFd, RawFd},
             unix::net::UnixStream,
         },
         time::Duration,
@@ -68,16 +68,24 @@ mod unix {
                 .filter(|fd| *fd >= 0)
                 .ok_or("the parent process did not open an IPC channel")?;
 
-            Self::from_raw_fd(fd).map_err(|_| "NODE_CHANNEL_FD is not an open socket")
+            Self::from_raw_fd(fd).map_err(|_| "NODE_CHANNEL_FD is not a connected stream socket")
         }
 
         fn from_raw_fd(fd: RawFd) -> std::io::Result<Self> {
-            // SAFETY: `fd` is not -1 and is only borrowed to duplicate it, which
-            // fails with EBADF if it is not open.
-            let fd = unsafe { BorrowedFd::borrow_raw(fd) }.try_clone_to_owned()?;
+            // `fd` may be closed, so it must not become a `BorrowedFd`.
+            // SAFETY: The call takes no pointers and fails with EBADF if `fd` is not open.
+            let fd = unsafe { libc::fcntl(fd, libc::F_DUPFD_CLOEXEC, 3) };
+            if fd == -1 {
+                return Err(std::io::Error::last_os_error());
+            }
+            // SAFETY: `fcntl` returned a new descriptor that nothing else owns.
+            let fd = unsafe { OwnedFd::from_raw_fd(fd) };
+            if rustix::net::sockopt::socket_type(&fd)? != rustix::net::SocketType::STREAM {
+                return Err(std::io::ErrorKind::InvalidInput.into());
+            }
             let stream = UnixStream::from(fd);
-            // Fails if the descriptor is not a Unix socket.
-            stream.local_addr()?;
+            // Fails if the descriptor is not a connected Unix socket.
+            stream.peer_addr()?;
             stream.set_nonblocking(true)?;
             Ok(Self(stream))
         }
@@ -188,7 +196,7 @@ mod unix {
         }
 
         #[test]
-        fn channel_must_be_an_open_socket() {
+        fn channel_must_be_a_connected_stream_socket() {
             use std::os::fd::AsRawFd as _;
 
             let (socket, _peer) = UnixStream::pair().unwrap();
@@ -196,6 +204,15 @@ mod unix {
 
             let file = tempfile::tempfile().unwrap();
             assert!(Channel::from_raw_fd(file.as_raw_fd()).is_err());
+
+            let (datagram, _peer) = std::os::unix::net::UnixDatagram::pair().unwrap();
+            assert!(Channel::from_raw_fd(datagram.as_raw_fd()).is_err());
+
+            let directory = tempfile::tempdir().unwrap();
+            let listener =
+                std::os::unix::net::UnixListener::bind(directory.path().join("lsp.sock")).unwrap();
+            assert!(Channel::from_raw_fd(listener.as_raw_fd()).is_err());
+
             assert!(Channel::from_raw_fd(1_000_000_000).is_err());
         }
     }
