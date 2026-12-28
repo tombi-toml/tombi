@@ -46,7 +46,8 @@ impl FileProblem {
             | crate::Error::Cache(_)
             | crate::Error::Io(_)
             | crate::Error::StdinParseFailed
-            | crate::Error::FileParseFailed(_) => None,
+            | crate::Error::FileParseFailed(_)
+            | crate::Error::LspConnectFailed { .. } => None,
         }
     }
 

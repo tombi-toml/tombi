@@ -1,20 +1,41 @@
+mod client_process;
+mod node_ipc;
+mod transport;
+
 use crate::app::CommonArgs;
 use tower::ServiceExt as _;
+use transport::{Transport, TransportArgs};
 
 /// Run TOML Language Server.
 #[derive(Debug, clap::Args)]
 pub struct Args {
+    #[command(flatten)]
+    transport: TransportArgs,
+
+    /// Exit when the process with this ID, usually the editor, is gone
+    #[arg(
+        long = "clientProcessId",
+        value_name = "PID",
+        value_parser = clap::value_parser!(u32).range(1..=i32::MAX as i64),
+    )]
+    client_process_id: Option<u32>,
+
     #[command(flatten)]
     common: CommonArgs,
 }
 
 pub fn run(args: impl Into<Args>) -> Result<(), crate::Error> {
     let args: Args = args.into();
+    let transport = Transport::try_from(args.transport).unwrap_or_else(|error| error.exit());
+    if let Some(id) = args.client_process_id {
+        client_process::watch(id)?;
+    }
+
     let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()?;
 
-    runtime.block_on(async move {
+    let result = runtime.block_on(async move {
         log::info!(
             "starting Tombi Language Server version \"{}\".",
             env!("CARGO_PKG_VERSION")
@@ -22,14 +43,29 @@ pub fn run(args: impl Into<Args>) -> Result<(), crate::Error> {
 
         let (service, socket) =
             tombi_lsp::lsp_service(args.common.offline, args.common.cache_options());
-        serve(tokio::io::stdin(), tokio::io::stdout(), socket, service).await;
+        match transport {
+            Transport::Stdio => {
+                serve(tokio::io::stdin(), tokio::io::stdout(), socket, service).await;
+            }
+            Transport::Pipe(name) => {
+                let (input, output) = tokio::io::split(transport::connect_pipe(&name).await?);
+                serve(input, output, socket, service).await;
+            }
+            Transport::Socket(port) => {
+                let (input, output) = transport::connect_socket(port).await?.into_split();
+                serve(input, output, socket, service).await;
+            }
+            Transport::NodeIpc(channel) => channel.serve(socket, service).await?,
+        }
 
         log::info!("stopped Tombi LSP server.");
+
+        Ok(())
     });
 
     runtime.shutdown_timeout(std::time::Duration::from_secs(1));
 
-    Ok(())
+    result
 }
 
 async fn serve<I, O>(
