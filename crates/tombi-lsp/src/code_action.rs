@@ -1,4 +1,3 @@
-use tombi_ast_syntax::AstNode;
 use tombi_document_tree_syntax::{TableKind, dig_accessors};
 use tombi_schema_store::{Accessor, AccessorContext, AccessorKeyKind};
 use tombi_text::IntoLsp;
@@ -49,7 +48,7 @@ pub fn dot_keys_to_inline_table_code_action(
     text_document_uri: &tombi_uri::Uri,
     line_index: &tombi_text::LineIndex,
     encoding: tombi_text::EncodingKind,
-    root: &tombi_ast_syntax::Root<'_>,
+    _root: &tombi_ast_syntax::Root<'_>,
     document_tree: &tombi_document_tree_syntax::DocumentTree<'_>,
     accessors: &[Accessor],
     contexts: &[AccessorContext],
@@ -80,7 +79,7 @@ pub fn dot_keys_to_inline_table_code_action(
                 return None;
             }
             // Copy the keys as written, so that quoted keys stay quoted.
-            let source = root.syntax().line_index().text();
+            let source = line_index.text();
 
             Some(CodeAction {
                 title: CodeActionRefactorRewriteName::DottedKeysToInlineTable.to_string(),
