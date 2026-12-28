@@ -1247,4 +1247,49 @@ zzz = "1.0"
 
         toml_text_assert_eq!(toml, expected);
     }
+
+    #[tokio::test]
+    async fn test_serialize_values_that_need_escaping() {
+        #[derive(Serialize)]
+        struct Test {
+            quoted: String,
+            path: String,
+            control: String,
+            whole: f64,
+            large: f64,
+            not_a_number: f64,
+            map: tombi_hashmap::IndexMap<String, i32>,
+        }
+
+        let test = Test {
+            quoted: "say \"hi\"".to_string(),
+            path: r"C:\temp".to_string(),
+            control: "a\nb\u{1b}\0".to_string(),
+            whole: 1.0,
+            large: 1e20,
+            not_a_number: f64::NAN,
+            map: tombi_hashmap::indexmap! {
+                "org.example".to_string() => 1,
+                "two words".to_string() => 2,
+            },
+        };
+
+        let toml = to_string_async(&test)
+            .await
+            .expect("TOML serialization failed");
+        let expected = r#"
+quoted = "say \"hi\""
+path = "C:\\temp"
+control = "a\nb\u001b\u0000"
+whole = 1.0
+large = 100000000000000000000.0
+not_a_number = nan
+
+[map]
+"org.example" = 1
+"two words" = 2
+"#;
+
+        toml_text_assert_eq!(toml, expected);
+    }
 }

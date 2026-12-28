@@ -14,6 +14,20 @@ pub(crate) trait ToTomlString {
     );
 }
 
+/// Writes a key as a bare key if TOML allows it, and as a quoted key otherwise.
+fn to_toml_key(key: &tombi_document::Key) -> std::string::String {
+    let value = key.value();
+    if !value.is_empty()
+        && value
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '-'))
+    {
+        value.to_string()
+    } else {
+        tombi_toml_text::to_basic_string(value)
+    }
+}
+
 impl ToTomlString for (&tombi_document::Key, &tombi_document::Value) {
     fn to_toml_string(
         &self,
@@ -33,7 +47,11 @@ impl ToTomlString for (&tombi_document::Key, &tombi_document::Value) {
             _ => {
                 result.push_str(&format!(
                     "{} = ",
-                    parent_keys.iter().chain(&[key]).copied().join(".")
+                    parent_keys
+                        .iter()
+                        .chain(&[key])
+                        .map(|key| to_toml_key(key))
+                        .join(".")
                 ));
                 value.to_toml_string(result, &[]);
             }
@@ -49,9 +67,9 @@ impl ToTomlString for tombi_document::Value {
         parent_keys: &[&tombi_document::Key],
     ) {
         match self {
-            tombi_document::Value::String(s) => result.push_str(&format!("\"{}\"", s.value())),
+            tombi_document::Value::String(s) => s.to_toml_string(result, parent_keys),
             tombi_document::Value::Integer(i) => result.push_str(&i.value().to_string()),
-            tombi_document::Value::Float(f) => result.push_str(&f.value().to_string()),
+            tombi_document::Value::Float(f) => f.to_toml_string(result, parent_keys),
             tombi_document::Value::Boolean(b) => result.push_str(&b.value().to_string()),
             tombi_document::Value::Array(a) => a.to_toml_string(result, parent_keys),
             tombi_document::Value::Table(t) => t.to_toml_string(result, parent_keys),
@@ -100,7 +118,7 @@ impl ToTomlString for tombi_document::Table {
                         "[{}]\n",
                         parent_keys
                             .iter()
-                            .map(ToString::to_string)
+                            .map(|key| to_toml_key(key))
                             .collect_vec()
                             .join(".")
                     ));
@@ -156,7 +174,7 @@ fn inline_table_entry_to_toml_string(
     key: &tombi_document::Key,
     value: &tombi_document::Value,
 ) {
-    result.push_str(&format!("{key} = "));
+    result.push_str(&format!("{} = ", to_toml_key(key)));
     match value {
         tombi_document::Value::Table(table)
             if table.kind() == tombi_document::TableKind::KeyValue =>
@@ -199,7 +217,7 @@ impl ToTomlString for tombi_document::Array {
                         "[[{}]]\n",
                         parent_keys
                             .iter()
-                            .map(ToString::to_string)
+                            .map(|key| to_toml_key(key))
                             .collect_vec()
                             .join(".")
                     ));
@@ -215,7 +233,7 @@ impl ToTomlString for tombi_document::Array {
                                     );
                                 }
                                 _ => {
-                                    result.push_str(&format!("{key} = "));
+                                    result.push_str(&format!("{} = ", to_toml_key(key)));
                                     value.to_toml_string(
                                         result,
                                         &parent_keys.iter().chain(&[key]).copied().collect_vec(),
@@ -256,7 +274,12 @@ impl ToTomlString for tombi_document::Float {
         } else if self.value().is_nan() {
             result.push_str("nan");
         } else {
-            result.push_str(&self.value().to_string());
+            // A whole number is printed without a fraction, which TOML reads as an integer.
+            let text = self.value().to_string();
+            result.push_str(&text);
+            if !text.contains('.') {
+                result.push_str(".0");
+            }
         }
     }
 }
