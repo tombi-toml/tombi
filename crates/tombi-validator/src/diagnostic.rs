@@ -76,25 +76,34 @@ pub enum DiagnosticKind {
     },
 
     #[error("the value must be ≤ {maximum}, but found {actual}")]
-    IntegerMaximum { maximum: String, actual: i64 },
+    IntegerMaximum { maximum: i64, actual: i64 },
 
     #[error("the value must be ≥ {minimum}, but found {actual}")]
-    IntegerMinimum { minimum: String, actual: i64 },
+    IntegerMinimum { minimum: i64, actual: i64 },
 
     #[error("the value must be < {exclusive_maximum}, but found {actual}")]
-    IntegerExclusiveMaximum {
-        exclusive_maximum: String,
-        actual: i64,
-    },
+    IntegerExclusiveMaximum { exclusive_maximum: i64, actual: i64 },
 
     #[error("the value must be > {exclusive_minimum}, but found {actual}")]
-    IntegerExclusiveMinimum {
-        exclusive_minimum: String,
-        actual: i64,
-    },
+    IntegerExclusiveMinimum { exclusive_minimum: i64, actual: i64 },
 
     #[error("the value {actual} is not a multiple of {multiple_of}")]
-    IntegerMultipleOf { multiple_of: String, actual: i64 },
+    IntegerMultipleOf { multiple_of: i64, actual: i64 },
+
+    #[error("the value must be ≤ {maximum}, but found {actual}")]
+    IntegerFloatMaximum { maximum: f64, actual: i64 },
+
+    #[error("the value must be ≥ {minimum}, but found {actual}")]
+    IntegerFloatMinimum { minimum: f64, actual: i64 },
+
+    #[error("the value must be < {exclusive_maximum}, but found {actual}")]
+    IntegerFloatExclusiveMaximum { exclusive_maximum: f64, actual: i64 },
+
+    #[error("the value must be > {exclusive_minimum}, but found {actual}")]
+    IntegerFloatExclusiveMinimum { exclusive_minimum: f64, actual: i64 },
+
+    #[error("the value {actual} is not a multiple of {multiple_of}")]
+    IntegerFloatMultipleOf { multiple_of: f64, actual: i64 },
 
     #[error("the value must be ≤ {maximum}, but found {actual}")]
     FloatMaximum { maximum: f64, actual: f64 },
@@ -210,15 +219,22 @@ impl DiagnosticKind {
             DiagnosticKind::TypeMismatch { .. } => "jsonschema/type-mismatch",
             DiagnosticKind::Const { .. } => "jsonschema/const",
             DiagnosticKind::Enum { .. } => "jsonschema/enum",
-            DiagnosticKind::IntegerMaximum { .. } => "jsonschema/integer-maximum",
-            DiagnosticKind::IntegerMinimum { .. } => "jsonschema/integer-minimum",
-            DiagnosticKind::IntegerExclusiveMaximum { .. } => {
+            DiagnosticKind::IntegerMaximum { .. } | DiagnosticKind::IntegerFloatMaximum { .. } => {
+                "jsonschema/integer-maximum"
+            }
+            DiagnosticKind::IntegerMinimum { .. } | DiagnosticKind::IntegerFloatMinimum { .. } => {
+                "jsonschema/integer-minimum"
+            }
+            DiagnosticKind::IntegerExclusiveMaximum { .. }
+            | DiagnosticKind::IntegerFloatExclusiveMaximum { .. } => {
                 "jsonschema/integer-exclusive-maximum"
             }
-            DiagnosticKind::IntegerExclusiveMinimum { .. } => {
+            DiagnosticKind::IntegerExclusiveMinimum { .. }
+            | DiagnosticKind::IntegerFloatExclusiveMinimum { .. } => {
                 "jsonschema/integer-exclusive-minimum"
             }
-            DiagnosticKind::IntegerMultipleOf { .. } => "jsonschema/integer-multiple-of",
+            DiagnosticKind::IntegerMultipleOf { .. }
+            | DiagnosticKind::IntegerFloatMultipleOf { .. } => "jsonschema/integer-multiple-of",
             DiagnosticKind::FloatMaximum { .. } => "jsonschema/float-maximum",
             DiagnosticKind::FloatMinimum { .. } => "jsonschema/float-minimum",
             DiagnosticKind::FloatExclusiveMaximum { .. } => "jsonschema/float-exclusive-maximum",

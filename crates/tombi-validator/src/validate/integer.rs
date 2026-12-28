@@ -246,7 +246,7 @@ async fn validate_integer_schema(
 
         crate::Diagnostic {
             kind: Box::new(crate::DiagnosticKind::IntegerMaximum {
-                maximum: maximum.to_string(),
+                maximum: *maximum,
                 actual: value,
             }),
             span,
@@ -281,7 +281,7 @@ async fn validate_integer_schema(
 
         crate::Diagnostic {
             kind: Box::new(crate::DiagnosticKind::IntegerMinimum {
-                minimum: minimum.to_string(),
+                minimum: *minimum,
                 actual: value,
             }),
             span,
@@ -316,7 +316,7 @@ async fn validate_integer_schema(
 
         crate::Diagnostic {
             kind: Box::new(crate::DiagnosticKind::IntegerExclusiveMaximum {
-                exclusive_maximum: exclusive_maximum.to_string(),
+                exclusive_maximum: *exclusive_maximum,
                 actual: value,
             }),
             span,
@@ -351,7 +351,7 @@ async fn validate_integer_schema(
 
         crate::Diagnostic {
             kind: Box::new(crate::DiagnosticKind::IntegerExclusiveMinimum {
-                exclusive_minimum: exclusive_minimum.to_string(),
+                exclusive_minimum: *exclusive_minimum,
                 actual: value,
             }),
             span,
@@ -386,7 +386,7 @@ async fn validate_integer_schema(
 
         crate::Diagnostic {
             kind: Box::new(crate::DiagnosticKind::IntegerMultipleOf {
-                multiple_of: multiple_of.to_string(),
+                multiple_of: *multiple_of,
                 actual: value,
             }),
             span,
@@ -527,9 +527,9 @@ async fn validate_float_schema_for_integer(
             .unwrap_or_default();
 
         crate::Diagnostic {
-            kind: Box::new(crate::DiagnosticKind::IntegerMaximum {
-                maximum: maximum.to_string(),
-                actual: value as i64,
+            kind: Box::new(crate::DiagnosticKind::IntegerFloatMaximum {
+                maximum: *maximum,
+                actual: integer_value.value(),
             }),
             span,
         }
@@ -551,9 +551,9 @@ async fn validate_float_schema_for_integer(
             .unwrap_or_default();
 
         crate::Diagnostic {
-            kind: Box::new(crate::DiagnosticKind::IntegerMinimum {
-                minimum: minimum.to_string(),
-                actual: value as i64,
+            kind: Box::new(crate::DiagnosticKind::IntegerFloatMinimum {
+                minimum: *minimum,
+                actual: integer_value.value(),
             }),
             span,
         }
@@ -575,9 +575,9 @@ async fn validate_float_schema_for_integer(
             .unwrap_or_default();
 
         crate::Diagnostic {
-            kind: Box::new(crate::DiagnosticKind::IntegerExclusiveMaximum {
-                exclusive_maximum: exclusive_maximum.to_string(),
-                actual: value as i64,
+            kind: Box::new(crate::DiagnosticKind::IntegerFloatExclusiveMaximum {
+                exclusive_maximum: *exclusive_maximum,
+                actual: integer_value.value(),
             }),
             span,
         }
@@ -599,9 +599,9 @@ async fn validate_float_schema_for_integer(
             .unwrap_or_default();
 
         crate::Diagnostic {
-            kind: Box::new(crate::DiagnosticKind::IntegerExclusiveMinimum {
-                exclusive_minimum: exclusive_minimum.to_string(),
-                actual: value as i64,
+            kind: Box::new(crate::DiagnosticKind::IntegerFloatExclusiveMinimum {
+                exclusive_minimum: *exclusive_minimum,
+                actual: integer_value.value(),
             }),
             span,
         }
@@ -624,9 +624,9 @@ async fn validate_float_schema_for_integer(
             .unwrap_or_default();
 
         crate::Diagnostic {
-            kind: Box::new(crate::DiagnosticKind::IntegerMultipleOf {
-                multiple_of: multiple_of.to_string(),
-                actual: value as i64,
+            kind: Box::new(crate::DiagnosticKind::IntegerFloatMultipleOf {
+                multiple_of: *multiple_of,
+                actual: integer_value.value(),
             }),
             span,
         }

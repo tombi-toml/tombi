@@ -169,3 +169,11 @@ test_lint! {
         SchemaPath(schema_path()),
     ) -> Err(["the value 3 is not a multiple of 2.5"])
 }
+
+test_lint! {
+    #[test]
+    fn test_large_integer_is_reported_exactly_for_number_schema(
+        "float_maximum = 9007199254740993",
+        SchemaPath(schema_path()),
+    ) -> Err(["the value must be ≤ 10, but found 9007199254740993"])
+}
