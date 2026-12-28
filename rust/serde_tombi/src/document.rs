@@ -124,31 +124,7 @@ impl ToTomlString for tombi_document::Table {
                     ));
                 }
 
-                let mut table_key_values = Vec::new();
-                for (key, value) in self.key_values() {
-                    match value {
-                        tombi_document::Value::Table(table)
-                            if table.kind() == tombi_document::TableKind::Table =>
-                        {
-                            table_key_values.push((key, value));
-                            continue;
-                        }
-                        tombi_document::Value::Array(array)
-                            if array.kind() == tombi_document::ArrayKind::ArrayOfTable =>
-                        {
-                            table_key_values.push((key, value));
-                            continue;
-                        }
-                        _ => (key, value).to_toml_string(result, &[]),
-                    }
-                }
-
-                for (key, value) in table_key_values {
-                    value.to_toml_string(
-                        result,
-                        &parent_keys.iter().chain(&[key]).copied().collect_vec(),
-                    );
-                }
+                table_body_to_toml_string(result, self, parent_keys);
             }
             tombi_document::TableKind::InlineTable => {
                 result.push('{');
@@ -166,6 +142,38 @@ impl ToTomlString for tombi_document::Table {
                 }
             }
         }
+    }
+}
+
+/// Writes what follows the `[key]` or `[[key]]` header.
+/// Sub-tables come last, because their headers end the current table.
+fn table_body_to_toml_string(
+    result: &mut std::string::String,
+    table: &tombi_document::Table,
+    parent_keys: &[&tombi_document::Key],
+) {
+    let mut table_key_values = Vec::new();
+    for (key, value) in table.key_values() {
+        match value {
+            tombi_document::Value::Table(table)
+                if table.kind() == tombi_document::TableKind::Table =>
+            {
+                table_key_values.push((key, value));
+            }
+            tombi_document::Value::Array(array)
+                if array.kind() == tombi_document::ArrayKind::ArrayOfTable =>
+            {
+                table_key_values.push((key, value));
+            }
+            _ => (key, value).to_toml_string(result, &[]),
+        }
+    }
+
+    for (key, value) in table_key_values {
+        value.to_toml_string(
+            result,
+            &parent_keys.iter().chain(&[key]).copied().collect_vec(),
+        );
     }
 }
 
@@ -222,26 +230,7 @@ impl ToTomlString for tombi_document::Array {
                             .join(".")
                     ));
                     if let tombi_document::Value::Table(table) = value {
-                        for (key, value) in table.key_values() {
-                            match value {
-                                tombi_document::Value::Table(table)
-                                    if table.kind() == tombi_document::TableKind::KeyValue =>
-                                {
-                                    table.to_toml_string(
-                                        result,
-                                        &parent_keys.iter().chain(&[key]).copied().collect_vec(),
-                                    );
-                                }
-                                _ => {
-                                    result.push_str(&format!("{} = ", to_toml_key(key)));
-                                    value.to_toml_string(
-                                        result,
-                                        &parent_keys.iter().chain(&[key]).copied().collect_vec(),
-                                    );
-                                }
-                            }
-                            result.push('\n');
-                        }
+                        table_body_to_toml_string(result, table, parent_keys);
                     }
                 }
             }
