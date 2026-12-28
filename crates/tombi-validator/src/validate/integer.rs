@@ -527,9 +527,9 @@ async fn validate_float_schema_for_integer(
             .unwrap_or_default();
 
         crate::Diagnostic {
-            kind: Box::new(crate::DiagnosticKind::IntegerMaximum {
-                maximum: *maximum as i64,
-                actual: value as i64,
+            kind: Box::new(crate::DiagnosticKind::IntegerFloatMaximum {
+                maximum: *maximum,
+                actual: integer_value.value(),
             }),
             span,
         }
@@ -551,9 +551,9 @@ async fn validate_float_schema_for_integer(
             .unwrap_or_default();
 
         crate::Diagnostic {
-            kind: Box::new(crate::DiagnosticKind::IntegerMinimum {
-                minimum: *minimum as i64,
-                actual: value as i64,
+            kind: Box::new(crate::DiagnosticKind::IntegerFloatMinimum {
+                minimum: *minimum,
+                actual: integer_value.value(),
             }),
             span,
         }
@@ -575,9 +575,9 @@ async fn validate_float_schema_for_integer(
             .unwrap_or_default();
 
         crate::Diagnostic {
-            kind: Box::new(crate::DiagnosticKind::IntegerExclusiveMaximum {
-                exclusive_maximum: *exclusive_maximum as i64,
-                actual: value as i64,
+            kind: Box::new(crate::DiagnosticKind::IntegerFloatExclusiveMaximum {
+                exclusive_maximum: *exclusive_maximum,
+                actual: integer_value.value(),
             }),
             span,
         }
@@ -599,9 +599,9 @@ async fn validate_float_schema_for_integer(
             .unwrap_or_default();
 
         crate::Diagnostic {
-            kind: Box::new(crate::DiagnosticKind::IntegerExclusiveMinimum {
-                exclusive_minimum: *exclusive_minimum as i64,
-                actual: value as i64,
+            kind: Box::new(crate::DiagnosticKind::IntegerFloatExclusiveMinimum {
+                exclusive_minimum: *exclusive_minimum,
+                actual: integer_value.value(),
             }),
             span,
         }
@@ -624,9 +624,9 @@ async fn validate_float_schema_for_integer(
             .unwrap_or_default();
 
         crate::Diagnostic {
-            kind: Box::new(crate::DiagnosticKind::IntegerMultipleOf {
-                multiple_of: *multiple_of as i64,
-                actual: value as i64,
+            kind: Box::new(crate::DiagnosticKind::IntegerFloatMultipleOf {
+                multiple_of: *multiple_of,
+                actual: integer_value.value(),
             }),
             span,
         }
