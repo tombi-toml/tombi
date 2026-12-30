@@ -32,6 +32,8 @@ enum ChangeKind {
 pub(super) struct SourcePart {
     source_span: Range<usize>,
     kind: SyntaxKind,
+    /// The part ends with a comment, so a line break has to follow.
+    trailing_comment: bool,
 }
 
 impl Change {
@@ -96,6 +98,7 @@ impl SourcePart {
         Self {
             source_span: node_span(node.syntax()),
             kind: node.syntax().kind(),
+            trailing_comment: node.trailing_comment().is_some(),
         }
     }
 }
@@ -378,9 +381,11 @@ fn separate_source_parts(parts: &[SourcePart], rendered: Vec<Output>) -> Output 
                 && next.is_some_and(|character| !character.is_whitespace())
             {
                 if previous == Some('\n') { "\n" } else { "\n\n" }
-            } else if previous
-                .is_some_and(|character| !character.is_whitespace() && character != ',')
-                && next.is_some_and(|character| !character.is_whitespace())
+            } else if next.is_some_and(|character| !character.is_whitespace())
+                && previous.is_some_and(|character| {
+                    // A leading comment right after a comma would become its trailing comment.
+                    !character.is_whitespace() && (character != ',' || next == Some('#'))
+                })
             {
                 "\n"
             } else {
@@ -390,6 +395,7 @@ fn separate_source_parts(parts: &[SourcePart], rendered: Vec<Output>) -> Output 
         }
         previous = rendered.text.chars().next_back();
         output.append(rendered);
+        output.after_trailing_comment |= part.trailing_comment;
     }
     output
 }
