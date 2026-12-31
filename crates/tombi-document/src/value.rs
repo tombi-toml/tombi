@@ -217,7 +217,9 @@ impl<'de> serde::Deserialize<'de> for Value {
             where
                 E: serde::de::Error,
             {
-                Ok(Value::Integer(Integer::new(v as i64)))
+                i64::try_from(v)
+                    .map(|v| Value::Integer(Integer::new(v)))
+                    .map_err(|_| E::invalid_value(serde::de::Unexpected::Unsigned(v), &"i64"))
             }
 
             fn visit_f64<E>(self, v: f64) -> Result<Value, E> {
