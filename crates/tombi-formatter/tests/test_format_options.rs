@@ -1236,6 +1236,27 @@ mod format_options {
 
         test_format! {
             #[tokio::test]
+            async fn test_key_value_equals_sign_alignment_true_with_spaces_around_dots(
+                r#"
+                key1 . key2 = "value"
+                key3 = { key4 . "key5" = 1 }
+                "#,
+                FormatOptions {
+                    rules: Some(FormatRules {
+                        key_value_equals_sign_alignment: Some(true),
+                        ..Default::default()
+                    }),
+                }
+            ) -> Ok(
+                r#"
+                key1.key2 = "value"
+                key3      = { key4."key5" = 1 }
+                "#
+            )
+        }
+
+        test_format! {
+            #[tokio::test]
             async fn test_key_value_equals_sign_alignment_true_in_table(
                 r#"
                 [table]

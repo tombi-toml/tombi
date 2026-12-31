@@ -9,6 +9,7 @@ use unicode_segmentation::UnicodeSegmentation;
 
 use crate::{
     Format,
+    format::key::formatted_keys,
     types::{AlignmentWidth, WithAlignmentHint},
 };
 
@@ -393,7 +394,7 @@ impl<'a> Formatter<'a> {
         if self.definitions.key_value_equal_alignment {
             key_values
                 .filter_map(|key_value| key_value.keys())
-                .map(|keys| AlignmentWidth::new(&keys.to_string()))
+                .map(|keys| AlignmentWidth::new(&formatted_keys(&keys, self.key_quote_style())))
                 .max()
         } else {
             None
