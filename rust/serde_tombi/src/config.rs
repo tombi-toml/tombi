@@ -140,6 +140,15 @@ fn misplaced_tombi_tomls(
 fn xdg_config_path(home: &str) -> Option<std::path::PathBuf> {
     let home = std::path::Path::new(home);
     if cfg!(target_os = "linux") && !home.is_absolute() {
+        // An empty value is equivalent to an unset one, so it is not worth a warning.
+        if !home.as_os_str().is_empty() {
+            static WARNED: std::sync::Once = std::sync::Once::new();
+            WARNED.call_once(|| {
+                log::warn!(
+                    "$XDG_CONFIG_HOME is ignored because it is not an absolute path: {home:?}"
+                );
+            });
+        }
         return None;
     }
     Some(home.join("tombi").join(CONFIG_TOML_FILENAME))

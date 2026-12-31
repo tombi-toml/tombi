@@ -36,9 +36,20 @@ fn tombi_cache_dir_path() -> Option<std::path::PathBuf> {
 
 #[cfg(not(target_arch = "wasm32"))]
 fn xdg_cache_home() -> Option<std::path::PathBuf> {
-    std::env::var_os("XDG_CACHE_HOME")
-        .map(std::path::PathBuf::from)
-        .filter(|path| !cfg!(target_os = "linux") || path.is_absolute())
+    let home = std::path::PathBuf::from(std::env::var_os("XDG_CACHE_HOME")?);
+    if cfg!(target_os = "linux") && !home.is_absolute() {
+        // An empty value is equivalent to an unset one, so it is not worth a warning.
+        if !home.as_os_str().is_empty() {
+            static WARNED: std::sync::Once = std::sync::Once::new();
+            WARNED.call_once(|| {
+                log::warn!(
+                    "$XDG_CACHE_HOME is ignored because it is not an absolute path: {home:?}"
+                );
+            });
+        }
+        return None;
+    }
+    Some(home)
 }
 
 /// Resolve the configured cache location without creating it.
