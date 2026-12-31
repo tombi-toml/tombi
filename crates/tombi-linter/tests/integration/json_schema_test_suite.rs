@@ -1432,6 +1432,61 @@ mod draft2019_09_unevaluated_properties {
         );
     }
 
+    mod if_then_else_on_scalar_values {
+        use super::*;
+
+        fn schema() -> JsonValue {
+            serde_json::json!({
+                "$schema": "http://json-schema.org/draft-07/schema#",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "if": {"pattern": "^x-"},
+                        "then": {"minLength": 5},
+                        "else": {"maxLength": 3}
+                    },
+                    "size": {
+                        "type": "integer",
+                        "if": {"const": 1},
+                        "then": false
+                    }
+                }
+            })
+        }
+
+        suite_test!(
+            #[tokio::test] async fn matching_branches(
+                r#"
+                name = "x-long"
+                size = 2
+                "#,
+                JsonSchema(schema()),
+            ) -> Ok(_);
+        );
+
+        suite_test!(
+            #[tokio::test] async fn then_and_else_are_applied(
+                r#"
+                name = "long"
+                size = 1
+                "#,
+                JsonSchema(schema()),
+            ) -> Err([
+                expected_diagnostic(
+                    tombi_validator::DiagnosticKind::StringMaxLength {
+                        maximum: 3,
+                        actual: 4
+                    },
+                    ((0, 7), (0, 13))
+                ),
+                expected_diagnostic(
+                    tombi_validator::DiagnosticKind::AlwaysFails,
+                    ((1, 7), (1, 8))
+                ),
+            ]);
+        );
+    }
+
     mod if_then_else_evaluated_properties {
         use super::*;
 
