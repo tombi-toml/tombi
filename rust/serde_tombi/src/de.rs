@@ -383,6 +383,68 @@ updated_at = "2023-07-20T14:45:30Z"
     }
 
     #[tokio::test]
+    async fn test_deserialize_toml_date_times() {
+        use tombi_document::{LocalDate, LocalDateTime, LocalTime, OffsetDateTime};
+
+        #[derive(Debug, Deserialize, PartialEq)]
+        struct DateTimeTest {
+            offset_date_time: OffsetDateTime,
+            local_date_time: LocalDateTime,
+            local_time: Option<LocalTime>,
+            #[serde(flatten)]
+            rest: Rest,
+        }
+
+        #[derive(Debug, Deserialize, PartialEq)]
+        struct Rest {
+            local_dates: Vec<LocalDate>,
+        }
+
+        let toml = r#"
+offset_date_time = 2023-05-15T10:30:00Z
+local_date_time = 2023-05-15T10:30:00
+local_time = 10:30:00
+local_dates = [2023-05-15]
+"#;
+
+        let result: DateTimeTest = from_str_async(toml)
+            .await
+            .expect("TOML deserialization failed");
+        pretty_assertions::assert_eq!(
+            result,
+            DateTimeTest {
+                offset_date_time: "2023-05-15T10:30:00Z".parse().unwrap(),
+                local_date_time: "2023-05-15T10:30:00".parse().unwrap(),
+                local_time: Some("10:30:00".parse().unwrap()),
+                rest: Rest {
+                    local_dates: vec!["2023-05-15".parse().unwrap()],
+                },
+            }
+        );
+
+        // A document keeps the kind of each value.
+        let document: tombi_document::Document = from_str_async(toml)
+            .await
+            .expect("TOML deserialization failed");
+        let serialized = crate::to_string_async(&document)
+            .await
+            .expect("TOML serialization failed");
+        pretty_assertions::assert_eq!(serialized, toml.trim_start());
+    }
+
+    #[tokio::test]
+    async fn test_deserialize_date_time_of_another_kind() {
+        #[derive(Debug, Deserialize)]
+        struct DateTest {
+            #[allow(dead_code)]
+            date: tombi_document::LocalDate,
+        }
+
+        let result: Result<DateTest, _> = from_str_async("date = 10:30:00").await;
+        assert!(result.is_err());
+    }
+
+    #[tokio::test]
     async fn test_deserialize_option() {
         #[derive(Debug, Deserialize, PartialEq)]
         struct OptionTest {
