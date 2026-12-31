@@ -359,6 +359,105 @@ three = 3
     }
 
     #[tokio::test]
+    async fn test_deserialize_root_enum() {
+        #[derive(Debug, Deserialize, PartialEq, serde::Serialize)]
+        enum RootEnum {
+            Newtype(i32),
+            Tuple(i32, String),
+            Struct { x: i32 },
+        }
+
+        for (value, toml) in [
+            (RootEnum::Newtype(1), "Newtype = 1\n"),
+            (RootEnum::Tuple(1, "a".to_string()), "Tuple = [1, \"a\"]\n"),
+            (RootEnum::Struct { x: 1 }, "[Struct]\nx = 1\n"),
+        ] {
+            let serialized = crate::to_string_async(&value)
+                .await
+                .expect("TOML serialization failed");
+            pretty_assertions::assert_eq!(serialized, toml);
+
+            let deserialized: RootEnum = from_str_async(toml)
+                .await
+                .expect("TOML deserialization failed");
+            pretty_assertions::assert_eq!(deserialized, value);
+        }
+
+        // The only key of the document is the name of the variant.
+        for toml in ["", "Newtype = 1\nTuple = [1, \"a\"]", "Unknown = 1"] {
+            assert!(from_str_async::<RootEnum>(toml).await.is_err());
+        }
+    }
+
+    #[tokio::test]
+    async fn test_deserialize_root_newtype_struct_and_option() {
+        #[derive(Debug, Deserialize, PartialEq)]
+        struct Config {
+            x: i32,
+        }
+
+        #[derive(Debug, Deserialize, PartialEq)]
+        struct Root(Config);
+
+        let root: Root = from_str_async("x = 1")
+            .await
+            .expect("TOML deserialization failed");
+        pretty_assertions::assert_eq!(root, Root(Config { x: 1 }));
+
+        let option: Option<Config> = from_str_async("x = 1")
+            .await
+            .expect("TOML deserialization failed");
+        pretty_assertions::assert_eq!(option, Some(Config { x: 1 }));
+    }
+
+    #[tokio::test]
+    async fn test_deserialize_map_keys() {
+        #[derive(Debug, Deserialize, PartialEq, Eq, Hash)]
+        #[serde(rename_all = "kebab-case")]
+        enum EnumKey {
+            FirstKey,
+            Newtype(String),
+        }
+
+        #[derive(Debug, Deserialize, PartialEq, Eq, Hash)]
+        struct NewtypeKey(String);
+
+        #[derive(Debug, Deserialize, PartialEq)]
+        struct MapTest {
+            enum_map: tombi_hashmap::IndexMap<EnumKey, i32>,
+            newtype_map: tombi_hashmap::IndexMap<NewtypeKey, i32>,
+            option_map: tombi_hashmap::IndexMap<Option<String>, i32>,
+        }
+
+        let result: MapTest = from_str_async(
+            r#"
+enum_map = { first-key = 1 }
+newtype_map = { a = 2 }
+option_map = { b = 3 }
+"#,
+        )
+        .await
+        .expect("TOML deserialization failed");
+        pretty_assertions::assert_eq!(
+            result,
+            MapTest {
+                enum_map: tombi_hashmap::indexmap! { EnumKey::FirstKey => 1 },
+                newtype_map: tombi_hashmap::indexmap! { NewtypeKey("a".to_string()) => 2 },
+                option_map: tombi_hashmap::indexmap! { Some("b".to_string()) => 3 },
+            }
+        );
+
+        // A key can't contain the data of a variant.
+        for toml in ["newtype = 1", "unknown = 1"] {
+            assert!(
+                from_str_async::<tombi_hashmap::IndexMap<EnumKey, i32>>(toml)
+                    .await
+                    .is_err()
+            );
+        }
+    }
+
+    #[tokio::test]
     async fn test_deserialize_datetime() {
         #[derive(Debug, Deserialize, PartialEq)]
         struct DateTimeTest {
