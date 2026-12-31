@@ -137,18 +137,25 @@ fn misplaced_tombi_tomls(
         .filter(|path| tombi_fs::is_file(path))
 }
 
+fn xdg_config_path(home: &str) -> Option<std::path::PathBuf> {
+    let home = std::path::Path::new(home);
+    if cfg!(target_os = "linux") && !home.is_absolute() {
+        return None;
+    }
+    Some(home.join("tombi").join(CONFIG_TOML_FILENAME))
+}
+
 fn get_user_or_system_tombi_config_path_and_level() -> Option<(std::path::PathBuf, ConfigLevel)> {
     let mut user_config_paths = Vec::new();
 
     // 1. $XDG_CONFIG_HOME/tombi/config.toml
-    if let Ok(xdg_config_home) = std::env::var("XDG_CONFIG_HOME") {
-        let mut config_path = std::path::PathBuf::from(xdg_config_home);
-        config_path.push("tombi");
-        config_path.push(CONFIG_TOML_FILENAME);
+    if let Ok(home) = std::env::var("XDG_CONFIG_HOME")
+        && let Some(config_path) = xdg_config_path(&home)
+    {
         if tombi_fs::is_file(&config_path) {
             return Some((config_path, ConfigLevel::User));
         }
-        user_config_paths.push(config_path.clone());
+        user_config_paths.push(config_path);
     }
 
     if let Some(home_dir) = dirs::home_dir() {
@@ -211,6 +218,18 @@ fn get_user_or_system_tombi_config_path_and_level() -> Option<(std::path::PathBu
 mod tests {
     use super::*;
     use tempfile::TempDir;
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn xdg_config_requires_an_absolute_home() {
+        for home in ["", ".", "relative"] {
+            assert_eq!(xdg_config_path(home), None);
+        }
+        assert_eq!(
+            xdg_config_path("/config"),
+            Some(std::path::PathBuf::from("/config/tombi/config.toml"))
+        );
+    }
 
     fn write_file(path: &std::path::Path, contents: &str) {
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
