@@ -30,6 +30,29 @@
       "type": "integer",
       "multipleOf": 0
     },
+    "integer_maximum_fraction": {
+      "type": "integer",
+      "maximum": 1.5
+    },
+    "integer_minimum_fraction": {
+      "type": "integer",
+      "minimum": 1.5
+    },
+    "integer_exclusive_maximum_fraction": {
+      "type": "integer",
+      "exclusiveMaximum": 1.5
+    },
+    "integer_exclusive_minimum_fraction": {
+      "type": "integer",
+      "exclusiveMinimum": 0.5
+    },
+    "integer_multiple_of_fraction": {
+      "type": "integer",
+      "multipleOf": 2.5
+    },
+    "untyped_maximum_fraction": {
+      "maximum": 1.5
+    },
     "float_maximum": {
       "type": "number",
       "maximum": 10

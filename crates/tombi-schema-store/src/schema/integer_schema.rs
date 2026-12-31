@@ -5,11 +5,11 @@ pub struct IntegerSchema {
     pub title: Option<String>,
     pub description: Option<String>,
     pub span: tombi_text::Span,
-    pub minimum: Option<i64>,
-    pub maximum: Option<i64>,
-    pub exclusive_minimum: Option<i64>,
-    pub exclusive_maximum: Option<i64>,
-    pub multiple_of: Option<i64>,
+    pub minimum: Option<tombi_json::Number>,
+    pub maximum: Option<tombi_json::Number>,
+    pub exclusive_minimum: Option<tombi_json::Number>,
+    pub exclusive_maximum: Option<tombi_json::Number>,
+    pub multiple_of: Option<tombi_json::Number>,
     pub r#enum: Option<Vec<i64>>,
     pub default: Option<i64>,
     pub const_value: Option<i64>,
@@ -43,11 +43,11 @@ impl IntegerSchema {
             description: object
                 .get("description")
                 .and_then(|v| v.as_str().map(|s| s.to_string())),
-            minimum: object.get("minimum").and_then(|v| v.as_i64()),
-            maximum: object.get("maximum").and_then(|v| v.as_i64()),
-            exclusive_minimum: object.get("exclusiveMinimum").and_then(|v| v.as_i64()),
-            exclusive_maximum: object.get("exclusiveMaximum").and_then(|v| v.as_i64()),
-            multiple_of: object.get("multipleOf").and_then(|v| v.as_i64()),
+            minimum: number_limit(object, "minimum"),
+            maximum: number_limit(object, "maximum"),
+            exclusive_minimum: number_limit(object, "exclusiveMinimum"),
+            exclusive_maximum: number_limit(object, "exclusiveMaximum"),
+            multiple_of: number_limit(object, "multipleOf"),
             r#enum: object
                 .get("enum")
                 .and_then(|v| v.as_array())
@@ -73,5 +73,13 @@ impl IntegerSchema {
 
     pub fn deprecated(&self) -> Option<bool> {
         self.deprecation.as_ref().map(|_| true)
+    }
+}
+
+/// Keeps fractional limits, which are valid for integers too.
+fn number_limit(object: &tombi_json::ObjectNode, keyword: &str) -> Option<tombi_json::Number> {
+    match object.get(keyword)? {
+        tombi_json::ValueNode::Number(number) => Some(number.value.clone()),
+        _ => None,
     }
 }

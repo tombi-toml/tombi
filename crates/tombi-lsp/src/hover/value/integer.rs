@@ -156,11 +156,11 @@ impl GetHoverContent for IntegerSchema {
                             .map(|example| DisplayValue::Integer(*example))
                             .collect()
                     }),
-                    minimum: self.minimum.map(DisplayValue::Integer),
-                    maximum: self.maximum.map(DisplayValue::Integer),
-                    exclusive_minimum: self.exclusive_minimum.map(DisplayValue::Integer),
-                    exclusive_maximum: self.exclusive_maximum.map(DisplayValue::Integer),
-                    multiple_of: self.multiple_of.map(DisplayValue::Integer),
+                    minimum: self.minimum.as_ref().map(DisplayValue::from),
+                    maximum: self.maximum.as_ref().map(DisplayValue::from),
+                    exclusive_minimum: self.exclusive_minimum.as_ref().map(DisplayValue::from),
+                    exclusive_maximum: self.exclusive_maximum.as_ref().map(DisplayValue::from),
+                    multiple_of: self.multiple_of.as_ref().map(DisplayValue::from),
                     ..self.enum_and_default()
                 }),
                 schema_document_uri: super::super::current_schema_link_uri(current_schema),
