@@ -18,6 +18,10 @@ pub use table::{Table, TableKind};
 
 #[cfg(feature = "serde")]
 use serde::de::{Deserializer, IntoDeserializer};
+use tombi_date_time::{
+    LOCAL_DATE_NEWTYPE_NAME, LOCAL_DATE_TIME_NEWTYPE_NAME, LOCAL_TIME_NEWTYPE_NAME,
+    OFFSET_DATE_TIME_NEWTYPE_NAME,
+};
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum ValueKind {
@@ -139,6 +143,17 @@ impl Value {
             Value::Table(_) => serde::de::Unexpected::Map,
         }
     }
+
+    #[cfg(feature = "serde")]
+    fn date_time_to_string(&self) -> Option<std::string::String> {
+        match self {
+            Value::OffsetDateTime(value) => Some(value.to_string()),
+            Value::LocalDateTime(value) => Some(value.to_string()),
+            Value::LocalDate(value) => Some(value.to_string()),
+            Value::LocalTime(value) => Some(value.to_string()),
+            _ => None,
+        }
+    }
 }
 
 impl IntoDocument<Value> for tombi_document_tree_syntax::Value<'_> {
@@ -241,6 +256,26 @@ impl<'de> serde::Deserialize<'de> for Value {
                 )))
             }
 
+            fn visit_newtype_struct<D>(self, deserializer: D) -> Result<Value, D::Error>
+            where
+                D: serde::Deserializer<'de>,
+            {
+                // Only date-times are newtype structs.
+                let text: std::string::String = serde::Deserialize::deserialize(deserializer)?;
+                text.parse()
+                    .map(Value::OffsetDateTime)
+                    .ok()
+                    .or_else(|| text.parse().map(Value::LocalDateTime).ok())
+                    .or_else(|| text.parse().map(Value::LocalDate).ok())
+                    .or_else(|| text.parse().map(Value::LocalTime).ok())
+                    .ok_or_else(|| {
+                        serde::de::Error::invalid_value(
+                            serde::de::Unexpected::Str(&text),
+                            &"a date-time",
+                        )
+                    })
+            }
+
             fn visit_seq<A>(self, mut seq: A) -> Result<Value, A::Error>
             where
                 A: serde::de::SeqAccess<'de>,
@@ -298,16 +333,16 @@ impl<'de> serde::de::Deserializer<'de> for &'de Value {
             ValueKind::Float => self.deserialize_f64(visitor),
             ValueKind::String => self.deserialize_str(visitor),
             ValueKind::OffsetDateTime => {
-                self.deserialize_newtype_struct(OffsetDateTime::type_name(), visitor)
+                self.deserialize_newtype_struct(OFFSET_DATE_TIME_NEWTYPE_NAME, visitor)
             }
             ValueKind::LocalDateTime => {
-                self.deserialize_newtype_struct(LocalDateTime::type_name(), visitor)
+                self.deserialize_newtype_struct(LOCAL_DATE_TIME_NEWTYPE_NAME, visitor)
             }
             ValueKind::LocalDate => {
-                self.deserialize_newtype_struct(LocalDate::type_name(), visitor)
+                self.deserialize_newtype_struct(LOCAL_DATE_NEWTYPE_NAME, visitor)
             }
             ValueKind::LocalTime => {
-                self.deserialize_newtype_struct(LocalTime::type_name(), visitor)
+                self.deserialize_newtype_struct(LOCAL_TIME_NEWTYPE_NAME, visitor)
             }
             ValueKind::Array => self.deserialize_seq(visitor),
             ValueKind::Table => self.deserialize_map(visitor),
@@ -347,12 +382,23 @@ impl<'de> serde::de::Deserializer<'de> for &'de Value {
 
     fn deserialize_newtype_struct<V>(
         self,
-        _name: &'static str,
+        name: &'static str,
         visitor: V,
     ) -> Result<V::Value, Self::Error>
     where
         V: serde::de::Visitor<'de>,
     {
+        // Date-times are serialized as a newtype struct that contains a string.
+        if matches!(
+            name,
+            OFFSET_DATE_TIME_NEWTYPE_NAME
+                | LOCAL_DATE_TIME_NEWTYPE_NAME
+                | LOCAL_DATE_NEWTYPE_NAME
+                | LOCAL_TIME_NEWTYPE_NAME
+        ) && let Some(date_time) = self.date_time_to_string()
+        {
+            return visitor.visit_newtype_struct(date_time.into_deserializer());
+        }
         visitor.visit_newtype_struct(self)
     }
 
