@@ -102,22 +102,12 @@ impl<'de> serde::Deserialize<'de> for Key {
         D: serde::Deserializer<'de>,
     {
         let value = String::deserialize(deserializer)?;
-        if !value.contains("'") && !value.contains("\"") {
-            Ok(Self {
-                kind: KeyKind::BareKey,
-                value,
-            })
-        } else if value.contains('"') && !value.contains('\'') {
-            Ok(Self {
-                kind: KeyKind::LiteralString,
-                value: format!("'{value}'"),
-            })
-        } else {
-            Ok(Self {
-                kind: KeyKind::BasicString,
-                value: format!(r#""{}""#, value.replace("\"", r#"\""#)),
-            })
-        }
+        let kind = match (value.contains('"'), value.contains('\'')) {
+            (false, false) => KeyKind::BareKey,
+            (true, false) => KeyKind::LiteralString,
+            (_, true) => KeyKind::BasicString,
+        };
+        Ok(Self { kind, value })
     }
 }
 
