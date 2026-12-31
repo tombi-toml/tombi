@@ -532,6 +532,33 @@ local_dates = [2023-05-15]
     }
 
     #[tokio::test]
+    async fn test_deserialize_document_with_quotes_in_keys() {
+        let toml = r#"
+"double\"quote" = 1
+"single'quote" = 2
+"both\"'quotes" = 3
+"#
+        .trim_start();
+
+        let document: tombi_document::Document = from_str_async(toml)
+            .await
+            .expect("TOML deserialization failed");
+        pretty_assertions::assert_eq!(
+            document
+                .key_values()
+                .keys()
+                .map(|key| key.value())
+                .collect::<Vec<_>>(),
+            ["double\"quote", "single'quote", "both\"'quotes"]
+        );
+
+        let serialized = crate::to_string_async(&document)
+            .await
+            .expect("TOML serialization failed");
+        pretty_assertions::assert_eq!(serialized, toml);
+    }
+
+    #[tokio::test]
     async fn test_deserialize_date_time_of_another_kind() {
         #[derive(Debug, Deserialize)]
         struct DateTest {
