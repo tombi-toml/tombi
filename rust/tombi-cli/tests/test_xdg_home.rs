@@ -1,5 +1,4 @@
-//! Relative `$XDG_*_HOME` paths are ignored on Linux, which is reported once.
-#![cfg(target_os = "linux")]
+//! Relative `$XDG_*_HOME` paths are ignored, which is reported once.
 
 use std::process::Command;
 
@@ -40,8 +39,9 @@ fn warns_once_about_relative_xdg_config_home() {
 
 #[test]
 fn does_not_warn_about_empty_or_absolute_xdg_homes() {
+    let absolute = tempfile::tempdir().unwrap();
     for variable in ["XDG_CACHE_HOME", "XDG_CONFIG_HOME"] {
-        for value in ["", "/nonexistent"] {
+        for value in ["", absolute.path().to_str().unwrap()] {
             assert_eq!(count_warnings(variable, value), 0, "{variable}={value:?}");
         }
     }

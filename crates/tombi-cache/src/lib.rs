@@ -37,7 +37,7 @@ fn tombi_cache_dir_path() -> Option<std::path::PathBuf> {
 #[cfg(not(target_arch = "wasm32"))]
 fn xdg_cache_home() -> Option<std::path::PathBuf> {
     let home = std::path::PathBuf::from(std::env::var_os("XDG_CACHE_HOME")?);
-    if cfg!(target_os = "linux") && !home.is_absolute() {
+    if !home.is_absolute() {
         // An empty value is equivalent to an unset one, so it is not worth a warning.
         if !home.as_os_str().is_empty() {
             static WARNED: std::sync::Once = std::sync::Once::new();
@@ -124,7 +124,6 @@ pub async fn clean_cache() -> Result<(), crate::Error> {
         })
         .transpose()?;
     let xdg_dir = xdg_cache_home()
-        .filter(|path| !path.as_os_str().is_empty())
         .map(|path| {
             canonicalize_allow_missing(&path).map_err(|error| {
                 crate::Error::CacheDirectoryResolveFailed {
@@ -426,7 +425,6 @@ mod tests {
     use super::*;
     use tombi_test_lib::TestCacheHome;
 
-    #[cfg(target_os = "linux")]
     #[test]
     fn ignores_non_absolute_xdg_cache_home() {
         let _cache_home = TestCacheHome::new();
@@ -438,7 +436,6 @@ mod tests {
         }
     }
 
-    #[cfg(target_os = "linux")]
     #[tokio::test(flavor = "current_thread")]
     async fn clean_ignores_relative_xdg_cache_home() {
         let custom = tempfile::tempdir().unwrap();

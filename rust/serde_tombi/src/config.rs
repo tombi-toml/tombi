@@ -139,7 +139,7 @@ fn misplaced_tombi_tomls(
 
 fn xdg_config_path(home: &str) -> Option<std::path::PathBuf> {
     let home = std::path::Path::new(home);
-    if cfg!(target_os = "linux") && !home.is_absolute() {
+    if !home.is_absolute() {
         // An empty value is equivalent to an unset one, so it is not worth a warning.
         if !home.as_os_str().is_empty() {
             static WARNED: std::sync::Once = std::sync::Once::new();
@@ -228,15 +228,15 @@ mod tests {
     use super::*;
     use tempfile::TempDir;
 
-    #[cfg(target_os = "linux")]
     #[test]
     fn xdg_config_requires_an_absolute_home() {
         for home in ["", ".", "relative"] {
             assert_eq!(xdg_config_path(home), None);
         }
+        let home = std::env::temp_dir();
         assert_eq!(
-            xdg_config_path("/config"),
-            Some(std::path::PathBuf::from("/config/tombi/config.toml"))
+            xdg_config_path(home.to_str().unwrap()),
+            Some(home.join("tombi").join(CONFIG_TOML_FILENAME))
         );
     }
 
