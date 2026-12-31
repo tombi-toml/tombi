@@ -223,6 +223,30 @@ requires = [
 
         test_format! {
             #[tokio::test]
+            async fn test_project_dependencies_first_value_with_leading_comment(
+                r#"
+                [project]
+                dependencies = [
+                  # ruff leading comment
+                  "ruff>=0.7.4",
+                  "maturin>=1.5,<2.0",
+                ]
+                "#,
+                SchemaPath(pyproject_schema_path()),
+            ) -> Ok(
+                r#"
+                [project]
+                dependencies = [
+                  "maturin>=1.5,<2.0",
+                  # ruff leading comment
+                  "ruff>=0.7.4",
+                ]
+                "#
+            )
+        }
+
+        test_format! {
+            #[tokio::test]
             async fn test_dependency_groups_multiple_lines_with_comment(
                 r#"
                 [project]
@@ -1717,6 +1741,96 @@ requires = [
 
                   c = 3,
                   d = 4
+                }
+                "#
+            )
+        }
+
+        test_format! {
+            #[tokio::test]
+            async fn test_array_order_keeps_leading_comments_of_first_value(
+                r#"
+                key = [
+                  # tombi: format.rules.array-values-order = "ascending"
+
+                  # leading comment1
+                  # leading comment2
+                  2,
+                  1,
+
+                  # leading comment3
+                  4, # trailing comment4
+                  3 # trailing comment3
+                ]
+                "#,
+            ) -> Ok(
+                r#"
+                key = [
+                  # tombi: format.rules.array-values-order = "ascending"
+
+                  1,
+                  # leading comment1
+                  # leading comment2
+                  2,
+
+                  3,  # trailing comment3
+                  # leading comment3
+                  4,  # trailing comment4
+                ]
+                "#
+            )
+        }
+
+        test_format! {
+            #[tokio::test]
+            async fn test_table_order_keeps_first_key_after_comment_ending_with_space(
+                "[t]\n# tombi: format.rules.table-keys-order = \"ascending\"\n\nb = 2\na = 1 # one \n",
+            ) -> Ok(
+                "[t]\n# tombi: format.rules.table-keys-order = \"ascending\"\n\na = 1  # one\nb = 2\n"
+            )
+        }
+
+        test_format! {
+            #[tokio::test]
+            async fn test_array_order_keeps_first_value_after_comment_ending_with_comma(
+                "key = [\n  # tombi: format.rules.array-values-order = \"ascending\"\n\n  3,\n  2, # two,\n  1\n]",
+            ) -> Ok(
+                "key = [\n  # tombi: format.rules.array-values-order = \"ascending\"\n\n  1,\n  2,  # two,\n  3\n]\n"
+            )
+        }
+
+        test_format! {
+            #[tokio::test]
+            async fn test_array_order_value_after_trailing_comment_becomes_last(
+                "key = [\n  # tombi: format.rules.array-values-order = \"ascending\"\n\n  3, # three\n  2, 1]",
+            ) -> Ok(
+                "key = [\n  # tombi: format.rules.array-values-order = \"ascending\"\n\n  1,\n  2,\n  3,  # three\n]\n"
+            )
+        }
+
+        test_format! {
+            #[tokio::test]
+            async fn test_inline_table_order_keeps_leading_comments_of_first_key(
+                r#"
+                key = {
+                  # tombi: format.rules.table-keys-order = "ascending"
+
+                  # leading comment1
+                  # leading comment2
+                  b = 2,
+                  a = 1,
+                }
+                "#,
+                TomlVersion::V1_1_0,
+            ) -> Ok(
+                r#"
+                key = {
+                  # tombi: format.rules.table-keys-order = "ascending"
+
+                  a = 1,
+                  # leading comment1
+                  # leading comment2
+                  b = 2,
                 }
                 "#
             )
