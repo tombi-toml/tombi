@@ -427,6 +427,7 @@ mod tests {
 
     #[test]
     fn ignores_non_absolute_xdg_cache_home() {
+        tombi_test_lib::init_log();
         let _cache_home = TestCacheHome::new();
         let expected = dirs::home_dir().map(|home| home.join(".cache/tombi"));
         for value in ["", ".", "relative"] {
@@ -434,10 +435,14 @@ mod tests {
             unsafe { std::env::set_var("XDG_CACHE_HOME", value) };
             assert_eq!(tombi_cache_dir_path(), expected);
         }
+        let warnings = tombi_test_lib::collected_warnings("$XDG_CACHE_HOME is ignored");
+        assert_eq!(warnings.len(), 1, "{warnings:?}");
     }
 
     #[tokio::test(flavor = "current_thread")]
     async fn clean_ignores_relative_xdg_cache_home() {
+        // The warning is logged once per process, so this test may be the one that triggers it.
+        tombi_test_lib::init_log();
         let custom = tempfile::tempdir().unwrap();
         let _cache_home = TestCacheHome::with_tombi_cache_home(Some(custom.path()));
         // Resolving this relative path would fail because Cargo.toml is a file.

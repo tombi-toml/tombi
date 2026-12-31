@@ -1,18 +1,14 @@
-//! Relative `$XDG_*_HOME` paths are ignored, which is reported once.
+//! Relative `$XDG_*_HOME` paths are ignored, which is reported to the user.
 
 use std::process::Command;
 
-/// Formats files of two directories, and returns how often `variable` is reported as ignored.
+/// Formats a file, and returns how often `variable` is reported as ignored.
 fn count_warnings(variable: &str, value: &str) -> usize {
     let temp_dir = tempfile::tempdir().unwrap();
-    for dir in ["a", "b"] {
-        let dir = temp_dir.path().join(dir);
-        std::fs::create_dir(&dir).unwrap();
-        std::fs::write(dir.join("test.toml"), "key = 1\n").unwrap();
-    }
+    std::fs::write(temp_dir.path().join("test.toml"), "key = 1\n").unwrap();
 
     let output = Command::new(env!("CARGO_BIN_EXE_tombi"))
-        .args(["format", "--offline", "a/test.toml", "b/test.toml"])
+        .args(["format", "--offline", "test.toml"])
         .current_dir(temp_dir.path())
         .env("HOME", temp_dir.path())
         .env_remove("TOMBI_CACHE_HOME")
@@ -28,12 +24,12 @@ fn count_warnings(variable: &str, value: &str) -> usize {
 }
 
 #[test]
-fn warns_once_about_relative_xdg_cache_home() {
+fn warns_about_relative_xdg_cache_home() {
     assert_eq!(count_warnings("XDG_CACHE_HOME", "relative"), 1);
 }
 
 #[test]
-fn warns_once_about_relative_xdg_config_home() {
+fn warns_about_relative_xdg_config_home() {
     assert_eq!(count_warnings("XDG_CONFIG_HOME", "relative"), 1);
 }
 
