@@ -174,10 +174,10 @@ impl<'a> serde::Serializer for &'a mut ValueSerializer<'a> {
     type SerializeSeq = SerializeArray<'a>;
     type SerializeTuple = SerializeArray<'a>;
     type SerializeTupleStruct = SerializeArray<'a>;
-    type SerializeTupleVariant = SerializeArray<'a>;
+    type SerializeTupleVariant = SerializeVariant<SerializeArray<'a>>;
     type SerializeMap = SerializeTable<'a>;
     type SerializeStruct = SerializeTable<'a>;
-    type SerializeStructVariant = SerializeTable<'a>;
+    type SerializeStructVariant = SerializeVariant<SerializeTable<'a>>;
 
     // Basic type serialization
     fn serialize_bool(self, v: bool) -> Result<Self::Ok, Self::Error> {
@@ -217,7 +217,8 @@ impl<'a> serde::Serializer for &'a mut ValueSerializer<'a> {
     }
 
     fn serialize_u64(self, v: u64) -> Result<Self::Ok, Self::Error> {
-        self.serialize_i64(v as i64)
+        let v = i64::try_from(v).map_err(|_| crate::ser::Error::IntegerOutOfRange(v))?;
+        self.serialize_i64(v)
     }
 
     fn serialize_f32(self, v: f32) -> Result<Self::Ok, Self::Error> {
@@ -312,13 +313,25 @@ impl<'a> serde::Serializer for &'a mut ValueSerializer<'a> {
         self,
         _name: &'static str,
         _variant_index: u32,
-        _variant: &'static str,
+        variant: &'static str,
         value: &T,
     ) -> Result<Self::Ok, Self::Error>
     where
         T: ?Sized + Serialize,
     {
-        value.serialize(&mut *self)
+        // Without a value there is nothing to write the variant with.
+        let Some(value) = value.serialize(&mut ValueSerializer {
+            accessors: self.accessors,
+        })?
+        else {
+            let mut accessors = self.accessors.to_vec();
+            accessors.push(tombi_schema_store::Accessor::Key(variant.to_string()));
+
+            return Err(crate::ser::Error::ValueRequired(
+                tombi_schema_store::Accessors::from(accessors),
+            ));
+        };
+        Ok(Some(variant_table(variant, value)))
     }
 
     fn serialize_seq(self, len: Option<usize>) -> Result<Self::SerializeSeq, Self::Error> {
@@ -353,12 +366,12 @@ impl<'a> serde::Serializer for &'a mut ValueSerializer<'a> {
         self,
         _name: &'static str,
         _variant_index: u32,
-        _variant: &'static str,
+        variant: &'static str,
         len: usize,
     ) -> Result<Self::SerializeTupleVariant, Self::Error> {
-        Ok(SerializeArray {
-            accessors: self.accessors,
-            values: Vec::with_capacity(len),
+        Ok(SerializeVariant {
+            variant,
+            content: self.serialize_tuple(len)?,
         })
     }
 
@@ -387,17 +400,36 @@ impl<'a> serde::Serializer for &'a mut ValueSerializer<'a> {
 
     fn serialize_struct_variant(
         self,
-        _name: &'static str,
+        name: &'static str,
         _variant_index: u32,
-        _variant: &'static str,
+        variant: &'static str,
         len: usize,
     ) -> Result<Self::SerializeStructVariant, Self::Error> {
-        Ok(SerializeTable {
-            accessors: self.accessors,
-            key: None,
-            key_values: Vec::with_capacity(len),
+        Ok(SerializeVariant {
+            variant,
+            content: self.serialize_struct(name, len)?,
         })
     }
+}
+
+/// Writes the content of an enum variant under the name of the variant,
+/// which is what deserializing an externally tagged enum expects.
+fn variant_table(variant: &'static str, content: tombi_document::Value) -> tombi_document::Value {
+    let mut table = tombi_document::Table::new(tombi_document::TableKind::Table);
+    table.insert(
+        tombi_document::Key::from(tombi_document::String::new(
+            tombi_document::StringKind::BasicString,
+            variant.to_string(),
+        )),
+        content,
+    );
+    tombi_document::Value::Table(table)
+}
+
+// Enum variant serialization
+pub struct SerializeVariant<T> {
+    variant: &'static str,
+    content: T,
 }
 
 // Sequence serialization
@@ -487,7 +519,7 @@ impl serde::ser::SerializeTupleStruct for SerializeArray<'_> {
     }
 }
 
-impl serde::ser::SerializeTupleVariant for SerializeArray<'_> {
+impl serde::ser::SerializeTupleVariant for SerializeVariant<SerializeArray<'_>> {
     type Ok = Option<tombi_document::Value>;
     type Error = crate::ser::Error;
 
@@ -495,11 +527,12 @@ impl serde::ser::SerializeTupleVariant for SerializeArray<'_> {
     where
         T: ?Sized + Serialize,
     {
-        serde::ser::SerializeSeq::serialize_element(self, value)
+        serde::ser::SerializeSeq::serialize_element(&mut self.content, value)
     }
 
     fn end(self) -> Result<Self::Ok, Self::Error> {
-        serde::ser::SerializeSeq::end(self)
+        let content = serde::ser::SerializeSeq::end(self.content)?;
+        Ok(content.map(|content| variant_table(self.variant, content)))
     }
 }
 
@@ -612,7 +645,7 @@ impl serde::ser::SerializeStruct for SerializeTable<'_> {
     }
 }
 
-impl serde::ser::SerializeStructVariant for SerializeTable<'_> {
+impl serde::ser::SerializeStructVariant for SerializeVariant<SerializeTable<'_>> {
     type Ok = Option<tombi_document::Value>;
     type Error = crate::ser::Error;
 
@@ -621,12 +654,12 @@ impl serde::ser::SerializeStructVariant for SerializeTable<'_> {
     where
         T: ?Sized + Serialize,
     {
-        serde::ser::SerializeStruct::serialize_field(self, key, value)
+        serde::ser::SerializeStruct::serialize_field(&mut self.content, key, value)
     }
 
-    #[inline]
     fn end(self) -> Result<Self::Ok, Self::Error> {
-        serde::ser::SerializeStruct::end(self)
+        let content = serde::ser::SerializeStruct::end(self.content)?;
+        Ok(content.map(|content| variant_table(self.variant, content)))
     }
 }
 
@@ -980,6 +1013,67 @@ three = 3
     }
 
     #[tokio::test]
+    async fn test_serialize_enum_with_data() {
+        #[derive(Debug, PartialEq, Serialize, serde::Deserialize)]
+        enum DataEnum {
+            Unit,
+            Newtype(i32),
+            Tuple(i32, String),
+            Struct { x: i32 },
+        }
+
+        #[derive(Debug, PartialEq, Serialize, serde::Deserialize)]
+        struct EnumTest {
+            newtype: DataEnum,
+            tuple: DataEnum,
+            list: Vec<DataEnum>,
+            structure: DataEnum,
+        }
+
+        let test = EnumTest {
+            newtype: DataEnum::Newtype(1),
+            tuple: DataEnum::Tuple(1, "a".to_string()),
+            list: vec![DataEnum::Unit, DataEnum::Newtype(2)],
+            structure: DataEnum::Struct { x: 3 },
+        };
+
+        let toml = to_string_async(&test)
+            .await
+            .expect("TOML serialization failed");
+        let expected = r#"
+list = ["Unit", { Newtype = 2 }]
+
+[newtype]
+Newtype = 1
+
+[tuple]
+Tuple = [1, "a"]
+
+[structure.Struct]
+x = 3
+"#
+        .strip_prefix("\n")
+        .unwrap();
+        toml_text_assert_eq!(toml, expected);
+
+        let deserialized: EnumTest = crate::from_str_async(&toml)
+            .await
+            .expect("TOML deserialization failed");
+        pretty_assertions::assert_eq!(deserialized, test);
+    }
+
+    #[test]
+    fn test_serialize_enum_with_none() {
+        #[derive(Serialize)]
+        enum OptionEnum {
+            Newtype(Option<i32>),
+        }
+
+        let error = to_document(&OptionEnum::Newtype(None)).unwrap_err();
+        pretty_assertions::assert_eq!(error.to_string(), "Value is required for Newtype");
+    }
+
+    #[tokio::test]
     async fn test_serialize_datetime() {
         #[derive(Serialize)]
         struct DateTimeTest {
@@ -1001,6 +1095,28 @@ updated_at = "2023-07-20T14:45:30Z"
 "#;
 
         toml_text_assert_eq!(toml, expected);
+    }
+
+    #[tokio::test]
+    async fn test_serialize_unsigned_integer_boundaries() {
+        #[derive(Serialize)]
+        struct UnsignedTest {
+            value: u64,
+        }
+
+        let toml = to_string_async(&UnsignedTest {
+            value: i64::MAX as u64,
+        })
+        .await
+        .expect("TOML serialization failed");
+        toml_text_assert_eq!(toml, "value = 9223372036854775807");
+
+        // TOML integers are 64-bit signed.
+        let error = to_document(&UnsignedTest { value: u64::MAX }).unwrap_err();
+        pretty_assertions::assert_eq!(
+            error.to_string(),
+            "Integer 18446744073709551615 does not fit in the 64-bit signed integers of TOML"
+        );
     }
 
     #[tokio::test]

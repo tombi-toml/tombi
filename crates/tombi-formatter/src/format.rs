@@ -1,6 +1,6 @@
 mod array_of_table;
 mod comment;
-mod key;
+pub(crate) mod key;
 mod key_value;
 mod root;
 mod table;

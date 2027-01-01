@@ -612,6 +612,31 @@ mod tests {
 
     test_format! {
         #[tokio::test]
+        async fn inline_table_comma_with_leading_comments_separated_by_blank_line(
+            r#"
+            table = {
+              a = 1
+              # comment1
+
+              # comment2
+              , b = 2
+            }"#,
+            TomlVersion::V1_1_0,
+        ) -> Ok(
+            r#"
+            table = {
+              a = 1
+              # comment1
+              # comment2
+              ,
+              b = 2
+            }
+            "#
+        )
+    }
+
+    test_format! {
+        #[tokio::test]
         async fn empty_inline_table_no_space(
             r#"empty = { }"#
         ) -> Ok(r#"empty = {}"#)
