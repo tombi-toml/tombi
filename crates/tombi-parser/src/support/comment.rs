@@ -16,6 +16,18 @@ pub fn peek_leading_comments(p: &mut crate::parser::Parser<'_>) -> usize {
     }
 }
 
+/// Counts the line breaks and comments in front of a comma.
+///
+/// Unlike [`peek_leading_comments`], a blank line does not end the comments,
+/// because they cannot belong to anything other than the comma.
+pub fn peek_comma_leading_comments(p: &mut crate::parser::Parser<'_>) -> usize {
+    let mut n = 0;
+    while p.nth_at_ts(n, TS_LEADING_COMMENTS_KINDS) {
+        n += 1;
+    }
+    n
+}
+
 #[inline]
 pub fn leading_comments(p: &mut crate::parser::Parser<'_>) {
     while p.eat_ts(TS_LEADING_COMMENTS_KINDS) {}

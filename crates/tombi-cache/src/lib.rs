@@ -20,11 +20,8 @@ fn tombi_cache_dir_path() -> Option<std::path::PathBuf> {
         return Some(std::path::PathBuf::from(tombi_cache_home));
     }
 
-    if let Some(xdg_cache_home) = std::env::var_os("XDG_CACHE_HOME") {
-        let mut cache_dir_path = std::path::PathBuf::from(xdg_cache_home);
-        cache_dir_path.push("tombi");
-
-        return Some(cache_dir_path);
+    if let Some(home) = xdg_cache_home() {
+        return Some(home.join("tombi"));
     }
 
     if let Some(home_dir) = dirs::home_dir() {
@@ -35,6 +32,24 @@ fn tombi_cache_dir_path() -> Option<std::path::PathBuf> {
     }
 
     None
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn xdg_cache_home() -> Option<std::path::PathBuf> {
+    let home = std::path::PathBuf::from(std::env::var_os("XDG_CACHE_HOME")?);
+    if !home.is_absolute() {
+        // An empty value is equivalent to an unset one, so it is not worth a warning.
+        if !home.as_os_str().is_empty() {
+            static WARNED: std::sync::Once = std::sync::Once::new();
+            WARNED.call_once(|| {
+                log::warn!(
+                    "$XDG_CACHE_HOME is ignored because it is not an absolute path: {home:?}"
+                );
+            });
+        }
+        return None;
+    }
+    Some(home)
 }
 
 /// Resolve the configured cache location without creating it.
@@ -108,12 +123,11 @@ pub async fn clean_cache() -> Result<(), crate::Error> {
             })
         })
         .transpose()?;
-    let xdg_dir = std::env::var_os("XDG_CACHE_HOME")
-        .filter(|value| !value.is_empty())
-        .map(|value| {
-            canonicalize_allow_missing(std::path::Path::new(&value)).map_err(|error| {
+    let xdg_dir = xdg_cache_home()
+        .map(|path| {
+            canonicalize_allow_missing(&path).map_err(|error| {
                 crate::Error::CacheDirectoryResolveFailed {
-                    cache_dir_path: std::path::PathBuf::from(value),
+                    cache_dir_path: path,
                     reason: error.to_string(),
                 }
             })
@@ -410,6 +424,32 @@ mod tests {
 
     use super::*;
     use tombi_test_lib::TestCacheHome;
+
+    #[test]
+    fn ignores_non_absolute_xdg_cache_home() {
+        tombi_test_lib::init_log();
+        let _cache_home = TestCacheHome::new();
+        let expected = dirs::home_dir().map(|home| home.join(".cache/tombi"));
+        for value in ["", ".", "relative"] {
+            // SAFETY: TestCacheHome serializes and restores the cache environment.
+            unsafe { std::env::set_var("XDG_CACHE_HOME", value) };
+            assert_eq!(tombi_cache_dir_path(), expected);
+        }
+        let warnings = tombi_test_lib::collected_warnings("$XDG_CACHE_HOME is ignored");
+        assert_eq!(warnings.len(), 1, "{warnings:?}");
+    }
+
+    #[tokio::test(flavor = "current_thread")]
+    async fn clean_ignores_relative_xdg_cache_home() {
+        // The warning is logged once per process, so this test may be the one that triggers it.
+        tombi_test_lib::init_log();
+        let custom = tempfile::tempdir().unwrap();
+        let _cache_home = TestCacheHome::with_tombi_cache_home(Some(custom.path()));
+        // Resolving this relative path would fail because Cargo.toml is a file.
+        // SAFETY: TestCacheHome serializes and restores the cache environment.
+        unsafe { std::env::set_var("XDG_CACHE_HOME", "Cargo.toml/cache") };
+        clean_cache().await.unwrap();
+    }
 
     #[tokio::test(flavor = "current_thread")]
     async fn missing_cache_does_not_create_directory() {
