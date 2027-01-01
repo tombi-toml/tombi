@@ -81,16 +81,22 @@ impl DisplayValue {
     }
 }
 
+impl From<&tombi_json::Number> for DisplayValue {
+    fn from(number: &tombi_json::Number) -> Self {
+        match number {
+            tombi_json::Number::Integer(integer) => DisplayValue::Integer(*integer),
+            tombi_json::Number::Float(float) => DisplayValue::Float(*float),
+        }
+    }
+}
+
 impl TryFrom<&tombi_json::Value> for DisplayValue {
     type Error = ();
 
     fn try_from(value: &tombi_json::Value) -> Result<Self, Self::Error> {
         match value {
             tombi_json::Value::Bool(boolean) => Ok(DisplayValue::Boolean(*boolean)),
-            tombi_json::Value::Number(number) => match number {
-                tombi_json::Number::Integer(integer) => Ok(DisplayValue::Integer(*integer)),
-                tombi_json::Number::Float(float) => Ok(DisplayValue::Float(*float)),
-            },
+            tombi_json::Value::Number(number) => Ok(DisplayValue::from(number)),
             tombi_json::Value::String(string) => Ok(DisplayValue::String(string.clone())),
             tombi_json::Value::Array(array) => Ok(DisplayValue::Array(
                 array

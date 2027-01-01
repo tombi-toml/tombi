@@ -2776,6 +2776,29 @@ mod hover_keys_value {
         );
     }
 
+    mod numeric_bounds_test_schema {
+        use super::*;
+
+        fn schema_path() -> std::path::PathBuf {
+            tombi_test_lib::project_root_path()
+                .join("schemas")
+                .join("numeric-bounds-test.schema.json")
+        }
+
+        test_hover_keys_value!(
+            #[tokio::test]
+            async fn integer_schema_shows_fractional_maximum(
+                "integer_maximum_fraction = 1█",
+                SchemaPath(schema_path()),
+            ) -> Ok({
+                "Keys": "integer_maximum_fraction",
+                "Value": "Integer?",
+                "Schema": true,
+                "Hover Contains": ["Maximum: `1.5`"]
+            });
+        );
+    }
+
     mod ref_sibling_projection_schema {
         use super::*;
 

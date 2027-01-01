@@ -177,3 +177,66 @@ test_lint! {
         SchemaPath(schema_path()),
     ) -> Err(["the value must be ≤ 10, but found 9007199254740993"])
 }
+
+test_lint! {
+    #[test]
+    fn test_fractional_bounds_accept_satisfied_integer_schema(
+        r#"
+        integer_maximum_fraction = 1
+        integer_minimum_fraction = 2
+        integer_exclusive_maximum_fraction = 1
+        integer_exclusive_minimum_fraction = 1
+        integer_multiple_of_fraction = 5
+        untyped_maximum_fraction = 1
+        "#,
+        SchemaPath(schema_path()),
+    ) -> Ok(_)
+}
+
+test_lint! {
+    #[test]
+    fn test_fractional_maximum_is_reported_for_integer_schema(
+        "integer_maximum_fraction = 2",
+        SchemaPath(schema_path()),
+    ) -> Err(["the value must be ≤ 1.5, but found 2"])
+}
+
+test_lint! {
+    #[test]
+    fn test_fractional_minimum_is_reported_for_integer_schema(
+        "integer_minimum_fraction = 1",
+        SchemaPath(schema_path()),
+    ) -> Err(["the value must be ≥ 1.5, but found 1"])
+}
+
+test_lint! {
+    #[test]
+    fn test_fractional_exclusive_maximum_is_reported_for_integer_schema(
+        "integer_exclusive_maximum_fraction = 2",
+        SchemaPath(schema_path()),
+    ) -> Err(["the value must be < 1.5, but found 2"])
+}
+
+test_lint! {
+    #[test]
+    fn test_fractional_exclusive_minimum_is_reported_for_integer_schema(
+        "integer_exclusive_minimum_fraction = 0",
+        SchemaPath(schema_path()),
+    ) -> Err(["the value must be > 0.5, but found 0"])
+}
+
+test_lint! {
+    #[test]
+    fn test_fractional_multiple_of_is_reported_for_integer_schema(
+        "integer_multiple_of_fraction = 3",
+        SchemaPath(schema_path()),
+    ) -> Err(["the value 3 is not a multiple of 2.5"])
+}
+
+test_lint! {
+    #[test]
+    fn test_fractional_maximum_is_reported_for_untyped_schema(
+        "untyped_maximum_fraction = 2",
+        SchemaPath(schema_path()),
+    ) -> Err(["the value must be ≤ 1.5, but found 2"])
+}
