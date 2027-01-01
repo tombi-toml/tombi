@@ -309,7 +309,7 @@ jobs:
           persist-credentials: false
       - uses: jdx/mise-action@v5.6.2
         with:
-          install_args: "node pnpm rust"
+          install_args: "node pnpm rust github:wasm-bindgen/wasm-pack"
           cache: false
       - run: pnpm install --frozen-lockfile
       - uses: Swatinem/rust-cache@v2.9.3
