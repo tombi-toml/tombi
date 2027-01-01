@@ -1,4 +1,4 @@
-use serde::forward_to_deserialize_any;
+use serde::{de::IntoDeserializer, forward_to_deserialize_any};
 use tombi_toml_version::TomlVersion;
 
 use crate::IntoDocument;
@@ -102,22 +102,12 @@ impl<'de> serde::Deserialize<'de> for Key {
         D: serde::Deserializer<'de>,
     {
         let value = String::deserialize(deserializer)?;
-        if !value.contains("'") && !value.contains("\"") {
-            Ok(Self {
-                kind: KeyKind::BareKey,
-                value,
-            })
-        } else if value.contains('"') && !value.contains('\'') {
-            Ok(Self {
-                kind: KeyKind::LiteralString,
-                value: format!("'{value}'"),
-            })
-        } else {
-            Ok(Self {
-                kind: KeyKind::BasicString,
-                value: format!(r#""{}""#, value.replace("\"", r#"\""#)),
-            })
-        }
+        let kind = match (value.contains('"'), value.contains('\'')) {
+            (false, false) => KeyKind::BareKey,
+            (true, false) => KeyKind::LiteralString,
+            (_, true) => KeyKind::BasicString,
+        };
+        Ok(Self { kind, value })
     }
 }
 
@@ -132,10 +122,43 @@ impl<'de> serde::de::Deserializer<'de> for &'de Key {
         visitor.visit_str(self.value())
     }
 
+    fn deserialize_newtype_struct<V>(
+        self,
+        _name: &'static str,
+        visitor: V,
+    ) -> Result<V::Value, Self::Error>
+    where
+        V: serde::de::Visitor<'de>,
+    {
+        visitor.visit_newtype_struct(self)
+    }
+
+    fn deserialize_option<V>(self, visitor: V) -> Result<V::Value, Self::Error>
+    where
+        V: serde::de::Visitor<'de>,
+    {
+        visitor.visit_some(self)
+    }
+
+    fn deserialize_enum<V>(
+        self,
+        name: &'static str,
+        variants: &'static [&'static str],
+        visitor: V,
+    ) -> Result<V::Value, Self::Error>
+    where
+        V: serde::de::Visitor<'de>,
+    {
+        // A key can only be a unit variant.
+        self.value()
+            .into_deserializer()
+            .deserialize_enum(name, variants, visitor)
+    }
+
     forward_to_deserialize_any! {
         bool i8 i16 i32 i64 i128 u8 u16 u32 u64 u128 f32 f64 char str string
-        bytes byte_buf option unit unit_struct newtype_struct seq tuple
-        tuple_struct map struct identifier enum ignored_any
+        bytes byte_buf unit unit_struct seq tuple
+        tuple_struct map struct identifier ignored_any
     }
 }
 

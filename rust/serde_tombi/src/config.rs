@@ -139,7 +139,16 @@ fn misplaced_tombi_tomls(
 
 fn xdg_config_path(home: &str) -> Option<std::path::PathBuf> {
     let home = std::path::Path::new(home);
-    if cfg!(target_os = "linux") && !home.is_absolute() {
+    if !home.is_absolute() {
+        // An empty value is equivalent to an unset one, so it is not worth a warning.
+        if !home.as_os_str().is_empty() {
+            static WARNED: std::sync::Once = std::sync::Once::new();
+            WARNED.call_once(|| {
+                log::warn!(
+                    "$XDG_CONFIG_HOME is ignored because it is not an absolute path: {home:?}"
+                );
+            });
+        }
         return None;
     }
     Some(home.join("tombi").join(CONFIG_TOML_FILENAME))
@@ -219,15 +228,21 @@ mod tests {
     use super::*;
     use tempfile::TempDir;
 
-    #[cfg(target_os = "linux")]
     #[test]
     fn xdg_config_requires_an_absolute_home() {
-        for home in ["", ".", "relative"] {
+        tombi_test_lib::init_log();
+        let warnings = || tombi_test_lib::collected_warnings("$XDG_CONFIG_HOME is ignored").len();
+
+        assert_eq!(xdg_config_path(""), None);
+        assert_eq!(warnings(), 0);
+        for home in [".", "relative"] {
             assert_eq!(xdg_config_path(home), None);
+            assert_eq!(warnings(), 1);
         }
+        let home = std::env::temp_dir();
         assert_eq!(
-            xdg_config_path("/config"),
-            Some(std::path::PathBuf::from("/config/tombi/config.toml"))
+            xdg_config_path(home.to_str().unwrap()),
+            Some(home.join("tombi").join(CONFIG_TOML_FILENAME))
         );
     }
 
@@ -452,38 +467,10 @@ mod tests {
         }
     }
 
-    static WARNINGS: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
-
-    struct WarningCollector;
-
-    impl log::Log for WarningCollector {
-        fn enabled(&self, metadata: &log::Metadata) -> bool {
-            metadata.level() <= log::Level::Warn
-        }
-
-        fn log(&self, record: &log::Record) {
-            if record.level() == log::Level::Warn {
-                WARNINGS.lock().unwrap().push(record.args().to_string());
-            }
-        }
-
-        fn flush(&self) {}
-    }
-
     fn warnings_mentioning(root: &std::path::Path, search_dir: &std::path::Path) -> Vec<String> {
-        // Ignore the error: another test may have installed the collector already.
-        let _ = log::set_logger(&WarningCollector);
-        log::set_max_level(log::LevelFilter::Warn);
-
+        tombi_test_lib::init_log();
         config_candidates(Some(search_dir.to_owned()));
-        let root = root.to_string_lossy();
-        WARNINGS
-            .lock()
-            .unwrap()
-            .iter()
-            .filter(|message| message.contains(root.as_ref()))
-            .cloned()
-            .collect()
+        tombi_test_lib::collected_warnings(&root.to_string_lossy())
     }
 
     #[test]

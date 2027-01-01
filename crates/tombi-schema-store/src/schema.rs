@@ -365,6 +365,41 @@ type AdjacentApplicators = (
     Option<Box<NotSchema>>,
 );
 
+/// [`adjacent_applicators`] for the schemas of scalar values, which have no
+/// field of their own for `if` / `then` / `else`. A conditional that no
+/// `oneOf` / `anyOf` / `allOf` already carries is held by an empty `allOf`.
+pub(crate) fn scalar_adjacent_applicators(
+    object: &tombi_json::ObjectNode,
+    string_formats: Option<&[tombi_x_keyword::StringFormat]>,
+    dialect: Option<crate::JsonSchemaDialect>,
+    mut anchor_collector: Option<&mut AnchorCollector>,
+    mut dynamic_anchor_collector: Option<&mut DynamicAnchorCollector>,
+) -> AdjacentApplicators {
+    let (one_of, any_of, mut all_of, not) = adjacent_applicators(
+        object,
+        string_formats,
+        dialect,
+        anchor_collector.as_deref_mut(),
+        dynamic_anchor_collector.as_deref_mut(),
+    );
+    if one_of.is_none() && any_of.is_none() && all_of.is_none() && object.get("if").is_some() {
+        let conditional = AllOfSchema {
+            span: object.span,
+            if_then_else: IfThenElseSchema::new(
+                object,
+                string_formats,
+                dialect,
+                anchor_collector,
+                dynamic_anchor_collector,
+            )
+            .map(Box::new),
+            ..Default::default()
+        };
+        all_of = Some(Box::new(conditional));
+    }
+    (one_of, any_of, all_of, not)
+}
+
 pub(crate) fn adjacent_applicators(
     object: &tombi_json::ObjectNode,
     string_formats: Option<&[tombi_x_keyword::StringFormat]>,

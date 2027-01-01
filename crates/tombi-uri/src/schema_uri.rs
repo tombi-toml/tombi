@@ -82,10 +82,7 @@ mod tests {
     fn test_schema_uri_from_file_path_with_fragment() {
         let uri_text = "file://./schema.json#/definitions/TableValue";
         let schema_uri = SchemaUri::from_str(uri_text).unwrap();
-        assert_eq!(
-            schema_uri.to_string(),
-            format!("file://./schema.json#/definitions/TableValue")
-        );
+        assert_eq!(schema_uri.to_string(), uri_text);
         assert_eq!(schema_uri.fragment(), Some("/definitions/TableValue"))
     }
 }
