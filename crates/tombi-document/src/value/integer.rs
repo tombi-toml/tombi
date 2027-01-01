@@ -58,3 +58,16 @@ impl<'de> serde::Deserialize<'de> for Integer {
         })
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::Value;
+
+    #[test]
+    fn deserialize_unsigned_integer_out_of_range() {
+        let max: Value = serde_json::from_str("9223372036854775807").unwrap();
+        pretty_assertions::assert_eq!(max, Value::Integer(super::Integer::new(i64::MAX)));
+
+        assert!(serde_json::from_str::<Value>("9223372036854775808").is_err());
+    }
+}

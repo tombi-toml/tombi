@@ -34,6 +34,9 @@ pub enum Error {
     #[error("{0} required")]
     ArrayValueRequired(tombi_schema_store::Accessors),
 
+    #[error("Integer {0} does not fit in the 64-bit signed integers of TOML")]
+    IntegerOutOfRange(u64),
+
     #[error("TOML does not support unit values")]
     SerializeUnit,
 

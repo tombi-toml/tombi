@@ -217,7 +217,8 @@ impl<'a> serde::Serializer for &'a mut ValueSerializer<'a> {
     }
 
     fn serialize_u64(self, v: u64) -> Result<Self::Ok, Self::Error> {
-        self.serialize_i64(v as i64)
+        let v = i64::try_from(v).map_err(|_| crate::ser::Error::IntegerOutOfRange(v))?;
+        self.serialize_i64(v)
     }
 
     fn serialize_f32(self, v: f32) -> Result<Self::Ok, Self::Error> {
@@ -1094,6 +1095,28 @@ updated_at = "2023-07-20T14:45:30Z"
 "#;
 
         toml_text_assert_eq!(toml, expected);
+    }
+
+    #[tokio::test]
+    async fn test_serialize_unsigned_integer_boundaries() {
+        #[derive(Serialize)]
+        struct UnsignedTest {
+            value: u64,
+        }
+
+        let toml = to_string_async(&UnsignedTest {
+            value: i64::MAX as u64,
+        })
+        .await
+        .expect("TOML serialization failed");
+        toml_text_assert_eq!(toml, "value = 9223372036854775807");
+
+        // TOML integers are 64-bit signed.
+        let error = to_document(&UnsignedTest { value: u64::MAX }).unwrap_err();
+        pretty_assertions::assert_eq!(
+            error.to_string(),
+            "Integer 18446744073709551615 does not fit in the 64-bit signed integers of TOML"
+        );
     }
 
     #[tokio::test]
