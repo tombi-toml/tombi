@@ -4,7 +4,6 @@ use tombi_comment_directive::value::{ArrayCommonFormatRules, ArrayCommonLintRule
 use tombi_comment_directive_serde::get_comment_directive_content;
 use tombi_future::{BoxFuture, Boxable};
 use tombi_schema_store::{Accessor, AllOfSchema, AnyOfSchema, OneOfSchema, SchemaView};
-use tombi_validator::Validate;
 
 use crate::editor::rule::{
     array_comma_trailing_comment::array_comma_trailing_comment,
@@ -164,22 +163,22 @@ fn resolve_array_item_edit_context<'a: 'b, 'b, 'd>(
                             Some(&current_schema.dynamic_scope),
                         )
                         .await
+                        && let Some(current_schema) = crate::editor::find_matching_schema(
+                            node,
+                            accessors,
+                            &resolved_schemas,
+                            schema_context,
+                        )
+                        .await
+                        .cloned()
                     {
-                        for current_schema in resolved_schemas {
-                            if node
-                                .validate(accessors, Some(&current_schema), schema_context)
-                                .await
-                                .is_ok()
-                            {
-                                return resolve_array_item_edit_context(
-                                    node,
-                                    accessors,
-                                    Some(current_schema),
-                                    schema_context,
-                                )
-                                .await;
-                            }
-                        }
+                        return resolve_array_item_edit_context(
+                            node,
+                            accessors,
+                            Some(current_schema),
+                            schema_context,
+                        )
+                        .await;
                     }
                 }
                 _ => {}

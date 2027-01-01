@@ -10,7 +10,6 @@ use tombi_schema_store::{
     Accessor, AllOfSchema, AnyOfSchema, CurrentSchema, OneOfSchema, SchemaContext, SchemaView,
     TableSchema, XTombiTableKeysOrder,
 };
-use tombi_validator::Validate;
 use tombi_x_keyword::{TableKeysOrder, TableKeysOrderGroupKind};
 
 use crate::editor::change::SourcePart;
@@ -160,34 +159,33 @@ where
                             Some(&current_schema.dynamic_scope),
                         )
                         .await
+                        && let Some(current_schema) = crate::editor::find_matching_schema(
+                            value,
+                            accessors,
+                            &resolved_schemas,
+                            schema_context,
+                        )
+                        .await
                     {
-                        for current_schema in &resolved_schemas {
-                            if value
-                                .validate(accessors, Some(current_schema), schema_context)
-                                .await
-                                .is_ok()
-                            {
-                                let keys_order = if order.is_some() {
-                                    order
-                                } else if schema_context
-                                    .schema_table_keys_order_enabled(Some(current_schema))
-                                {
-                                    *keys_order
-                                } else {
-                                    None
-                                };
-                                return get_sorted_accessors(
-                                    value,
-                                    accessors,
-                                    targets.clone(),
-                                    Some(current_schema),
-                                    schema_context,
-                                    keys_order,
-                                    table_order_overrides,
-                                )
-                                .await;
-                            }
-                        }
+                        let keys_order = if order.is_some() {
+                            order
+                        } else if schema_context
+                            .schema_table_keys_order_enabled(Some(current_schema))
+                        {
+                            *keys_order
+                        } else {
+                            None
+                        };
+                        return get_sorted_accessors(
+                            value,
+                            accessors,
+                            targets,
+                            Some(current_schema),
+                            schema_context,
+                            keys_order,
+                            table_order_overrides,
+                        )
+                        .await;
                     }
                     return None;
                 }

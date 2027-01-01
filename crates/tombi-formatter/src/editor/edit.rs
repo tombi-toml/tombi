@@ -5,7 +5,6 @@ use tombi_future::{BoxFuture, Boxable};
 use tombi_schema_store::{
     Accessor, AllOfSchema, AnyOfSchema, OneOfSchema, SchemaAccessor, SchemaView,
 };
-use tombi_validator::Validate;
 
 mod array;
 mod array_of_table;
@@ -77,22 +76,24 @@ fn edit_recursive<'a: 'b, 'b, 'd>(
                         return Vec::new();
                     };
 
-                    for current_schema in resolved_schemas {
-                        if node
-                            .validate(accessors.as_ref(), Some(&current_schema), schema_context)
-                            .await
-                            .is_ok()
-                        {
-                            return edit_recursive(
-                                node,
-                                edit_fn,
-                                key_accessors,
-                                accessors,
-                                Some(current_schema),
-                                schema_context,
-                            )
-                            .await;
-                        }
+                    if let Some(current_schema) = crate::editor::find_matching_schema(
+                        node,
+                        accessors.as_ref(),
+                        &resolved_schemas,
+                        schema_context,
+                    )
+                    .await
+                    .cloned()
+                    {
+                        return edit_recursive(
+                            node,
+                            edit_fn,
+                            key_accessors,
+                            accessors,
+                            Some(current_schema),
+                            schema_context,
+                        )
+                        .await;
                     }
                 }
                 _ => {}
