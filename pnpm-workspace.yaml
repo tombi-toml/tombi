@@ -9,7 +9,7 @@ overrides:
   "@vinxi/plugin-mdx>esbuild": 0.28.1
   "binary-install>axios": 0.31.1
   browserslist: 4.28.7
-  brace-expansion: 5.0.12
+  brace-expansion: 5.1.6
   css-what: 8.1.0
   dompurify: 3.5.0
   es-toolkit: 1.53.1
@@ -17,14 +17,14 @@ overrides:
   fast-uri: 3.1.9
   follow-redirects: 1.16.2
   form-data: 4.0.6
-  glob: 14.0.6
+  glob: 15.0.14
   h3: 1.15.11
-  js-yaml: 4.3.2
+  js-yaml: 4.3.3
   linkify-it: 5.0.2
   markdown-it: 14.3.3
-  minimatch: 11.0.10
+  minimatch: 11.0.26
   nanoid: 3.3.18
-  node-forge: 1.4.4
+  node-forge: 1.4.6
   nitropack: 2.13.4
   parse5: 8.1.1
   postcss: 8.5.23
@@ -42,7 +42,7 @@ overrides:
   undici: 7.30.1
   vue: 3.5.42
   "vitest>vite": ^7.3.8
-  ws: 8.23.0
+  ws: 8.23.4
   zod: 4.6.6
 minimumReleaseAge: 7200
 minimumReleaseAgeExclude:
