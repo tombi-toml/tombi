@@ -116,7 +116,7 @@ impl SystemProxy {
                     .http(settings.http.trim())
                     .https(settings.https.trim())
                     .no(no)
-                    .build(),
+                    .build_lossy(),
             )
         };
         let matcher = build(&settings.no);
