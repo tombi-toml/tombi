@@ -5,6 +5,7 @@ node = "26.12.1"
 pnpm = "11.20.0"
 python = "3.12"
 uv = "0.10.7"
+"github:wasm-bindgen/wasm-pack" = "0.15.0"
 
 [tools.rust]
 version = "stable"
