@@ -73,7 +73,8 @@ impl FileSearch {
                 for file_input in files {
                     let file_path = file_input.as_ref();
 
-                    if is_glob_pattern(file_path) {
+                    // `[id].toml` and `p[1]/` are valid names as well as glob patterns.
+                    if is_glob_pattern(file_path) && !Path::new(file_path).exists() {
                         matched_paths.extend(
                             search_pattern_matched_paths(
                                 &root,
@@ -197,15 +198,15 @@ mod tests {
         assert!(matches!(entries.as_slice(), [FileSearchEntry::Found(path)] if path == &file));
     }
 
-    macro_rules! test_directory_input_exclude {
-        ($name:ident, $config_level:expr, $exclude:literal, $expected:expr) => {
+    macro_rules! test_path_input {
+        ($name:ident, $config_level:expr, $exclude:literal, $files:expr, $input:expr, $expected:expr) => {
             #[tokio::test]
             async fn $name() {
                 let tempdir = tempdir().unwrap();
                 let root = tempdir.path();
                 let config_path = root.join("tombi.toml");
                 fs::write(&config_path, "").unwrap();
-                for name in ["sub/kept.toml", "sub/skip.toml"] {
+                for name in $files {
                     let path = root.join(name);
                     fs::create_dir_all(path.parent().unwrap()).unwrap();
                     fs::write(&path, "key = 1\n").unwrap();
@@ -215,13 +216,14 @@ mod tests {
                     exclude: Some(vec![$exclude.into()]),
                     ..Default::default()
                 });
-                let files = [root.join("sub").to_string_lossy().into_owned()];
+                let input: fn(&Path) -> PathBuf = $input;
+                let files = [input(root).to_string_lossy().into_owned()];
 
                 let search =
                     FileSearch::new(&files, &config, Some(&config_path), $config_level).await;
 
                 let FileSearch::Files(entries) = search else {
-                    panic!("directory search must return files");
+                    panic!("path search must return files");
                 };
                 let mut found = entries
                     .iter()
@@ -239,16 +241,52 @@ mod tests {
         };
     }
 
-    test_directory_input_exclude!(
+    test_path_input!(
         project_config_excludes_relative_to_config_dir,
         ConfigLevel::Project,
         "sub/skip.toml",
+        ["sub/kept.toml", "sub/skip.toml"],
+        |root| root.join("sub"),
         &["kept.toml"]
     );
-    test_directory_input_exclude!(
+    test_path_input!(
         user_config_excludes_relative_to_walked_dir,
         ConfigLevel::User,
         "skip.toml",
+        ["sub/kept.toml", "sub/skip.toml"],
+        |root| root.join("sub"),
         &["kept.toml"]
+    );
+    test_path_input!(
+        existing_file_with_brackets_is_not_a_pattern,
+        ConfigLevel::Project,
+        "skip.toml",
+        ["[id].toml", "i.toml"],
+        |root| root.join("[id].toml"),
+        &["[id].toml"]
+    );
+    test_path_input!(
+        existing_file_in_dir_with_brackets_is_found,
+        ConfigLevel::Project,
+        "skip.toml",
+        ["p[1]/x.toml", "p1/y.toml"],
+        |root| root.join("p[1]/x.toml"),
+        &["x.toml"]
+    );
+    test_path_input!(
+        existing_dir_with_brackets_is_walked,
+        ConfigLevel::Project,
+        "p*/skip.toml",
+        ["p[1]/x.toml", "p[1]/skip.toml", "p1/y.toml"],
+        |root| root.join("p[1]"),
+        &["x.toml"]
+    );
+    test_path_input!(
+        missing_path_with_brackets_is_a_pattern,
+        ConfigLevel::Project,
+        "b.toml",
+        ["a.toml", "b.toml", "c.toml"],
+        |_| PathBuf::from("[ab].toml"),
+        &["a.toml"]
     );
 }
