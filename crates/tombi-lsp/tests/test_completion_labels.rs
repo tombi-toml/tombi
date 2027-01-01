@@ -2072,6 +2072,22 @@ mod completion_labels {
 
         test_completion_labels! {
             #[tokio::test]
+            async fn conditional_string_value_completion_keeps_type_hints(
+                r#"
+                deprecated_conditional_string = █
+                "#,
+                SchemaPath(adjacent_applicators_test_schema_path()),
+            ) -> Ok([
+                "\"x-default\"",
+                "\"\"",
+                "\"\"\"\"\"\"",
+                "''",
+                "''''''",
+            ]);
+        }
+
+        test_completion_labels! {
+            #[tokio::test]
             async fn adjacent_all_of_boolean_value_completion(
                 r#"
                 boolean_all = █

@@ -727,6 +727,18 @@ test_lint! {
 
 test_lint! {
     #[test]
+    fn test_deprecated_string_with_condition_warns_once(
+        r#"
+        deprecated_conditional_string = "x-long"
+        "#,
+        SchemaPath(schema_path()),
+    ) -> Diagnostics([
+        { code: "jsonschema/deprecated", level: tombi_diagnostic::Level::WARNING }
+    ])
+}
+
+test_lint! {
+    #[test]
     fn test_disabled_boolean_enum_does_not_change_one_of_result(
         r#"
         disabled_boolean_enum_branch = false # tombi: lint.rules.enum.disabled = true

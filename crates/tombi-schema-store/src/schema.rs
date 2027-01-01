@@ -383,15 +383,18 @@ pub(crate) fn scalar_adjacent_applicators(
         dynamic_anchor_collector.as_deref_mut(),
     );
     if one_of.is_none() && any_of.is_none() && all_of.is_none() && object.get("if").is_some() {
-        let mut conditional = AllOfSchema::new(
-            object,
-            string_formats,
-            dialect,
-            anchor_collector,
-            dynamic_anchor_collector,
-        );
-        // `not` is already applied on its own.
-        conditional.not = None;
+        let conditional = AllOfSchema {
+            span: object.span,
+            if_then_else: IfThenElseSchema::new(
+                object,
+                string_formats,
+                dialect,
+                anchor_collector,
+                dynamic_anchor_collector,
+            )
+            .map(Box::new),
+            ..Default::default()
+        };
         all_of = Some(Box::new(conditional));
     }
     (one_of, any_of, all_of, not)
