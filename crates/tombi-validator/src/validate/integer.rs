@@ -1,6 +1,7 @@
 use itertools::Itertools;
 use tombi_comment_directive::value::{IntegerCommonFormatRules, IntegerCommonLintRules};
 use tombi_future::{BoxFuture, Boxable};
+use tombi_json_value::Number;
 use tombi_schema_store::SchemaView;
 use tombi_severity_level::SeverityLevelDefaultError;
 
@@ -230,9 +231,22 @@ async fn validate_integer_schema(
         );
     }
 
-    if let Some(maximum) = &integer_schema.maximum
-        && !check_maximum(&value, maximum)
-    {
+    let maximum_violation = match &integer_schema.maximum {
+        Some(Number::Integer(maximum)) if !check_maximum(&value, maximum) => {
+            Some(crate::DiagnosticKind::IntegerMaximum {
+                maximum: *maximum,
+                actual: value,
+            })
+        }
+        Some(Number::Float(maximum)) if !check_maximum(&(value as f64), maximum) => {
+            Some(crate::DiagnosticKind::IntegerFloatMaximum {
+                maximum: *maximum,
+                actual: value,
+            })
+        }
+        _ => None,
+    };
+    if let Some(kind) = maximum_violation {
         assertion_failed = true;
         let level = lint_rules
             .map(|rules| &rules.value)
@@ -245,10 +259,7 @@ async fn validate_integer_schema(
             .unwrap_or_default();
 
         crate::Diagnostic {
-            kind: Box::new(crate::DiagnosticKind::IntegerMaximum {
-                maximum: *maximum,
-                actual: value,
-            }),
+            kind: Box::new(kind),
             span,
         }
         .push_diagnostic_with_level(level, &mut diagnostics);
@@ -265,9 +276,22 @@ async fn validate_integer_schema(
         );
     }
 
-    if let Some(minimum) = &integer_schema.minimum
-        && !check_minimum(&value, minimum)
-    {
+    let minimum_violation = match &integer_schema.minimum {
+        Some(Number::Integer(minimum)) if !check_minimum(&value, minimum) => {
+            Some(crate::DiagnosticKind::IntegerMinimum {
+                minimum: *minimum,
+                actual: value,
+            })
+        }
+        Some(Number::Float(minimum)) if !check_minimum(&(value as f64), minimum) => {
+            Some(crate::DiagnosticKind::IntegerFloatMinimum {
+                minimum: *minimum,
+                actual: value,
+            })
+        }
+        _ => None,
+    };
+    if let Some(kind) = minimum_violation {
         assertion_failed = true;
         let level = lint_rules
             .map(|rules| &rules.value)
@@ -280,10 +304,7 @@ async fn validate_integer_schema(
             .unwrap_or_default();
 
         crate::Diagnostic {
-            kind: Box::new(crate::DiagnosticKind::IntegerMinimum {
-                minimum: *minimum,
-                actual: value,
-            }),
+            kind: Box::new(kind),
             span,
         }
         .push_diagnostic_with_level(level, &mut diagnostics);
@@ -300,9 +321,26 @@ async fn validate_integer_schema(
         );
     }
 
-    if let Some(exclusive_maximum) = &integer_schema.exclusive_maximum
-        && !check_exclusive_maximum(&value, exclusive_maximum)
-    {
+    let exclusive_maximum_violation = match &integer_schema.exclusive_maximum {
+        Some(Number::Integer(exclusive_maximum))
+            if !check_exclusive_maximum(&value, exclusive_maximum) =>
+        {
+            Some(crate::DiagnosticKind::IntegerExclusiveMaximum {
+                exclusive_maximum: *exclusive_maximum,
+                actual: value,
+            })
+        }
+        Some(Number::Float(exclusive_maximum))
+            if !check_exclusive_maximum(&(value as f64), exclusive_maximum) =>
+        {
+            Some(crate::DiagnosticKind::IntegerFloatExclusiveMaximum {
+                exclusive_maximum: *exclusive_maximum,
+                actual: value,
+            })
+        }
+        _ => None,
+    };
+    if let Some(kind) = exclusive_maximum_violation {
         assertion_failed = true;
         let level = lint_rules
             .map(|rules| &rules.value)
@@ -315,10 +353,7 @@ async fn validate_integer_schema(
             .unwrap_or_default();
 
         crate::Diagnostic {
-            kind: Box::new(crate::DiagnosticKind::IntegerExclusiveMaximum {
-                exclusive_maximum: *exclusive_maximum,
-                actual: value,
-            }),
+            kind: Box::new(kind),
             span,
         }
         .push_diagnostic_with_level(level, &mut diagnostics);
@@ -335,9 +370,26 @@ async fn validate_integer_schema(
         );
     }
 
-    if let Some(exclusive_minimum) = &integer_schema.exclusive_minimum
-        && !check_exclusive_minimum(&value, exclusive_minimum)
-    {
+    let exclusive_minimum_violation = match &integer_schema.exclusive_minimum {
+        Some(Number::Integer(exclusive_minimum))
+            if !check_exclusive_minimum(&value, exclusive_minimum) =>
+        {
+            Some(crate::DiagnosticKind::IntegerExclusiveMinimum {
+                exclusive_minimum: *exclusive_minimum,
+                actual: value,
+            })
+        }
+        Some(Number::Float(exclusive_minimum))
+            if !check_exclusive_minimum(&(value as f64), exclusive_minimum) =>
+        {
+            Some(crate::DiagnosticKind::IntegerFloatExclusiveMinimum {
+                exclusive_minimum: *exclusive_minimum,
+                actual: value,
+            })
+        }
+        _ => None,
+    };
+    if let Some(kind) = exclusive_minimum_violation {
         assertion_failed = true;
         let level = lint_rules
             .map(|rules| &rules.value)
@@ -350,10 +402,7 @@ async fn validate_integer_schema(
             .unwrap_or_default();
 
         crate::Diagnostic {
-            kind: Box::new(crate::DiagnosticKind::IntegerExclusiveMinimum {
-                exclusive_minimum: *exclusive_minimum,
-                actual: value,
-            }),
+            kind: Box::new(kind),
             span,
         }
         .push_diagnostic_with_level(level, &mut diagnostics);
@@ -370,9 +419,26 @@ async fn validate_integer_schema(
         );
     }
 
-    if let Some(multiple_of) = &integer_schema.multiple_of
-        && value.checked_rem(*multiple_of).is_some_and(|rem| rem != 0)
-    {
+    let multiple_of_violation = match &integer_schema.multiple_of {
+        Some(Number::Integer(multiple_of))
+            if value.checked_rem(*multiple_of).is_some_and(|rem| rem != 0) =>
+        {
+            Some(crate::DiagnosticKind::IntegerMultipleOf {
+                multiple_of: *multiple_of,
+                actual: value,
+            })
+        }
+        Some(Number::Float(multiple_of))
+            if !is_multiple_of_with_tolerance(value as f64, *multiple_of) =>
+        {
+            Some(crate::DiagnosticKind::IntegerFloatMultipleOf {
+                multiple_of: *multiple_of,
+                actual: value,
+            })
+        }
+        _ => None,
+    };
+    if let Some(kind) = multiple_of_violation {
         assertion_failed = true;
         let level = lint_rules
             .map(|rules| &rules.value)
@@ -385,10 +451,7 @@ async fn validate_integer_schema(
             .unwrap_or_default();
 
         crate::Diagnostic {
-            kind: Box::new(crate::DiagnosticKind::IntegerMultipleOf {
-                multiple_of: *multiple_of,
-                actual: value,
-            }),
+            kind: Box::new(kind),
             span,
         }
         .push_diagnostic_with_level(level, &mut diagnostics);
