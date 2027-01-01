@@ -1487,6 +1487,42 @@ mod draft2019_09_unevaluated_properties {
         );
     }
 
+    mod unevaluated_items_after_true {
+        use super::*;
+
+        fn schema() -> JsonValue {
+            serde_json::json!({
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "properties": {
+                    "rest": {
+                        "prefixItems": [{"type": "string"}],
+                        "items": true,
+                        "unevaluatedItems": false
+                    },
+                    "nested": {
+                        "allOf": [{"prefixItems": [{"type": "string"}], "items": true}],
+                        "unevaluatedItems": false
+                    },
+                    "inner": {
+                        "allOf": [{"prefixItems": [{"type": "string"}]}, {"unevaluatedItems": true}],
+                        "unevaluatedItems": false
+                    }
+                }
+            })
+        }
+
+        suite_test!(
+            #[tokio::test] async fn extra_items_are_allowed(
+                r#"
+                rest = ["a", 1]
+                nested = ["a", 1]
+                inner = ["a", 1]
+                "#,
+                JsonSchema(schema()),
+            ) -> Ok(_);
+        );
+    }
+
     mod if_then_else_evaluated_properties {
         use super::*;
 
