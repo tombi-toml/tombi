@@ -1,0 +1,100 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "dependency": {
+      "anyOf": [{ "type": "string" }, { "$ref": "#/definitions/Detailed" }]
+    },
+    "package": {
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "version": { "type": "string" },
+        "license": {
+          "oneOf": [
+            {
+              "type": "object",
+              "deprecated": true,
+              "properties": { "text": { "type": "string" } },
+              "required": ["text"]
+            },
+            { "type": "string" }
+          ]
+        }
+      },
+      "x-tombi-table-keys-order": "schema"
+    },
+    "mixed": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          { "type": "string", "deprecated": true },
+          { "type": "integer" }
+        ]
+      },
+      "x-tombi-array-values-order": { "oneOf": ["ascending", "ascending"] }
+    },
+    "people": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "name": { "type": "string" },
+              "nick": { "type": "string", "deprecated": true }
+            },
+            "x-tombi-array-values-order-by": "name"
+          },
+          { "type": "string" }
+        ]
+      },
+      "x-tombi-array-values-order": "ascending"
+    },
+    "authors": {
+      "anyOf": [
+        {
+          "type": "array",
+          "deprecated": true,
+          "items": { "type": "string" },
+          "x-tombi-array-values-order": "ascending"
+        },
+        { "type": "boolean" }
+      ]
+    },
+    "rows": {
+      "type": "array",
+      "items": {
+        "anyOf": [
+          { "type": "array", "items": { "$ref": "#/definitions/Row" } },
+          { "type": "string" }
+        ]
+      }
+    }
+  },
+  "definitions": {
+    "Detailed": {
+      "type": "object",
+      "properties": {
+        "version": { "type": "string" },
+        "features": {
+          "type": "array",
+          "items": { "type": "string" },
+          "x-tombi-array-values-order": "ascending"
+        },
+        "default_features": { "type": "boolean", "deprecated": true }
+      },
+      "additionalProperties": false,
+      "x-tombi-table-keys-order": "schema"
+    },
+    "Row": {
+      "type": "object",
+      "properties": {
+        "a": { "type": "integer" },
+        "b": { "type": "integer" },
+        "old": { "type": "integer", "deprecated": true }
+      },
+      "x-tombi-table-keys-order": "ascending"
+    }
+  }
+}

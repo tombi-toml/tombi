@@ -16,7 +16,6 @@ use tombi_schema_store::{
     Accessor, AllOfSchema, AnyOfSchema, CurrentSchema, OneOfSchema, SchemaContext, SchemaView,
     TableSchema, XTombiArrayValuesOrder,
 };
-use tombi_validator::Validate;
 use tombi_x_keyword::{ArrayValuesOrder, ArrayValuesOrderBy, ArrayValuesOrderGroup};
 
 use boolean::create_boolean_sortable_values;
@@ -256,6 +255,19 @@ async fn get_sorted_values_order_groups<'a, 't, 'd>(
                 return Some(values_with_comma);
             };
 
+            let mut value_schemas = Vec::with_capacity(value_nodes.len());
+            for (_, value_node) in &value_nodes {
+                value_schemas.push(
+                    crate::editor::find_matching_schema(
+                        *value_node,
+                        &[],
+                        &resolved_schemas,
+                        schema_context,
+                    )
+                    .await,
+                );
+            }
+
             for (group_order, current_schema) in group_orders.iter().zip(resolved_schemas.iter()) {
                 let mut group_values_with_comma = Vec::new();
                 let mut group_value_nodes = Vec::new();
@@ -263,14 +275,10 @@ async fn get_sorted_values_order_groups<'a, 't, 'd>(
                 let mut i = 0;
                 while i < values_with_comma.len() {
                     // check if the value is compatible with the schema
-                    if value_nodes[i]
-                        .1
-                        .validate(&[], Some(current_schema), schema_context)
-                        .await
-                        .is_ok()
-                    {
+                    if value_schemas[i].is_some_and(|schema| std::ptr::eq(schema, current_schema)) {
                         group_values_with_comma.push(values_with_comma.remove(i));
                         group_value_nodes.push(value_nodes.remove(i));
+                        value_schemas.remove(i);
                     } else {
                         i += 1;
                     }
@@ -351,22 +359,21 @@ fn try_array_values_order_by_from_item_schema<'a: 'b, 'b, 'd>(
                             Some(&current_schema.dynamic_scope),
                         )
                         .await
+                        && let Some(current_schema) = crate::editor::find_matching_schema(
+                            table_node,
+                            accessors,
+                            &resolved_schemas,
+                            schema_context,
+                        )
+                        .await
                     {
-                        for current_schema in &resolved_schemas {
-                            if table_node
-                                .validate(accessors, Some(current_schema), schema_context)
-                                .await
-                                .is_ok()
-                            {
-                                return try_array_values_order_by_from_item_schema(
-                                    table_node,
-                                    accessors,
-                                    Some(current_schema),
-                                    schema_context,
-                                )
-                                .await;
-                            }
-                        }
+                        return try_array_values_order_by_from_item_schema(
+                            table_node,
+                            accessors,
+                            Some(current_schema),
+                            schema_context,
+                        )
+                        .await;
                     }
                 }
                 _ => {}

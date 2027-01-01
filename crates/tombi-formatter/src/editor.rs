@@ -1,6 +1,7 @@
 use tombi_ast_syntax::AstNode;
 use tombi_document_tree_syntax::TryIntoDocumentTree;
-use tombi_schema_store::SchemaContext;
+use tombi_schema_store::{Accessor, CurrentSchema, SchemaContext};
+use tombi_validator::Validate;
 
 mod change;
 mod edit;
@@ -49,4 +50,34 @@ pub(crate) async fn edit<'a>(
             None
         }
     }
+}
+
+/// Returns the schema in `schemas` that `value` matches.
+///
+/// A schema that reports nothing wins. Otherwise the first schema without a failed
+/// JSON Schema assertion is used, so a value that only gets a warning,
+/// such as `deprecated`, still matches.
+async fn find_matching_schema<'a, 's: 'a, T>(
+    value: &'a T,
+    accessors: &'a [Accessor],
+    schemas: &'a [CurrentSchema<'s>],
+    schema_context: &'a SchemaContext<'_>,
+) -> Option<&'a CurrentSchema<'s>>
+where
+    T: Validate + Sync,
+{
+    let mut warned_schema = None;
+    for schema in schemas {
+        match value
+            .validate(accessors, Some(schema), schema_context)
+            .await
+        {
+            Ok(_) => return Some(schema),
+            Err(invalid) if !invalid.assertion_failed => {
+                warned_schema.get_or_insert(schema);
+            }
+            Err(_) => {}
+        }
+    }
+    warned_schema
 }

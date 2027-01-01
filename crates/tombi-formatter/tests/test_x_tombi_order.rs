@@ -646,6 +646,46 @@ requires = [
                 "#
             )
         }
+
+        test_format! {
+            #[tokio::test]
+            async fn test_project_with_deprecated_license_table(
+                r#"
+                [project]
+                version = "0.1.0"
+                license = { text = "MIT" }
+                name = "test-project"
+                "#,
+                SchemaPath(pyproject_schema_path()),
+            ) -> Ok(
+                r#"
+                [project]
+                name = "test-project"
+                version = "0.1.0"
+                license = { text = "MIT" }
+                "#
+            )
+        }
+
+        test_format! {
+            #[tokio::test]
+            async fn test_project_with_deprecated_license_file_table(
+                r#"
+                [project]
+                dependencies = ["requests", "attrs"]
+                license = { file = "LICENSE" }
+                name = "test-project"
+                "#,
+                SchemaPath(pyproject_schema_path()),
+            ) -> Ok(
+                r#"
+                [project]
+                name = "test-project"
+                license = { file = "LICENSE" }
+                dependencies = ["attrs", "requests"]
+                "#
+            )
+        }
     }
 
     mod cargo {
@@ -2445,6 +2485,114 @@ requires = [
                   "d",
                   "c",
                 ]
+                "#
+            )
+        }
+
+        test_format! {
+            #[tokio::test]
+            async fn test_deprecated_key_in_any_of_inline_table(
+                r#"
+                #:schema ./schemas/deprecated-order-test.schema.json
+
+                dependency = { default_features = false, features = ["b", "a"], version = "1" }
+                "#,
+            ) -> Ok(
+                r#"
+                #:schema ./schemas/deprecated-order-test.schema.json
+
+                dependency = { version = "1", features = ["a", "b"], default_features = false }
+                "#
+            )
+        }
+
+        test_format! {
+            #[tokio::test]
+            async fn test_deprecated_one_of_value_keeps_table_keys_order(
+                r#"
+                #:schema ./schemas/deprecated-order-test.schema.json
+
+                [package]
+                license = { text = "MIT" }
+                version = "1"
+                name = "x"
+                "#,
+            ) -> Ok(
+                r#"
+                #:schema ./schemas/deprecated-order-test.schema.json
+
+                [package]
+                name = "x"
+                version = "1"
+                license = { text = "MIT" }
+                "#
+            )
+        }
+
+        test_format! {
+            #[tokio::test]
+            async fn test_deprecated_values_in_one_of_array_groups(
+                r#"
+                #:schema ./schemas/deprecated-order-test.schema.json
+
+                mixed = [2, "b", 1, "a"]
+                "#,
+            ) -> Ok(
+                r#"
+                #:schema ./schemas/deprecated-order-test.schema.json
+
+                mixed = ["a", "b", 1, 2]
+                "#
+            )
+        }
+
+        test_format! {
+            #[tokio::test]
+            async fn test_deprecated_key_in_one_of_array_values_order_by(
+                r#"
+                #:schema ./schemas/deprecated-order-test.schema.json
+
+                people = [{ name = "b", nick = "x" }, { name = "a" }]
+                "#,
+            ) -> Ok(
+                r#"
+                #:schema ./schemas/deprecated-order-test.schema.json
+
+                people = [{ name = "a" }, { name = "b", nick = "x" }]
+                "#
+            )
+        }
+
+        test_format! {
+            #[tokio::test]
+            async fn test_deprecated_any_of_array(
+                r#"
+                #:schema ./schemas/deprecated-order-test.schema.json
+
+                authors = ["b", "a"]
+                "#,
+            ) -> Ok(
+                r#"
+                #:schema ./schemas/deprecated-order-test.schema.json
+
+                authors = ["a", "b"]
+                "#
+            )
+        }
+
+        test_format! {
+            #[tokio::test]
+            async fn test_deprecated_key_in_any_of_nested_array(
+                r#"
+                #:schema ./schemas/deprecated-order-test.schema.json
+
+                rows = [[{ b = 1, old = 3, a = 2 }], "x"]
+                "#,
+            ) -> Ok(
+                r#"
+                #:schema ./schemas/deprecated-order-test.schema.json
+
+                rows = [[{ a = 2, b = 1, old = 3 }], "x"]
                 "#
             )
         }
