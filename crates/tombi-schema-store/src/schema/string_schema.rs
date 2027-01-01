@@ -34,7 +34,7 @@ impl StringSchema {
         anchor_collector: Option<&mut crate::AnchorCollector>,
         dynamic_anchor_collector: Option<&mut crate::DynamicAnchorCollector>,
     ) -> Self {
-        let (one_of, any_of, all_of, not) = crate::adjacent_applicators(
+        let (one_of, any_of, all_of, not) = crate::scalar_adjacent_applicators(
             object,
             string_formats,
             dialect,
