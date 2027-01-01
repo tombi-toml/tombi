@@ -579,6 +579,30 @@ mod tests {
 
     test_format! {
         #[tokio::test]
+        async fn array_comma_with_leading_comments_separated_by_blank_line(
+            r#"
+            array = [
+              1
+              # comment1
+
+              # comment2
+              , 2
+            ]"#
+        ) -> Ok(
+            r#"
+            array = [
+              1
+              # comment1
+              # comment2
+              ,
+              2
+            ]
+            "#
+        )
+    }
+
+    test_format! {
+        #[tokio::test]
         async fn array_only_inner_comment_only1(
             r#"
             array = [

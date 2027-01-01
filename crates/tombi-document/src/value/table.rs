@@ -176,6 +176,24 @@ impl<'de> serde::Deserializer<'de> for &'de Table {
         visitor.visit_map(TableDeserializer::new(self))
     }
 
+    fn deserialize_newtype_struct<V>(
+        self,
+        _name: &'static str,
+        visitor: V,
+    ) -> Result<V::Value, Self::Error>
+    where
+        V: serde::de::Visitor<'de>,
+    {
+        visitor.visit_newtype_struct(self)
+    }
+
+    fn deserialize_option<V>(self, visitor: V) -> Result<V::Value, Self::Error>
+    where
+        V: serde::de::Visitor<'de>,
+    {
+        visitor.visit_some(self)
+    }
+
     fn deserialize_enum<V>(
         self,
         _name: &'static str,
@@ -211,7 +229,7 @@ impl<'de> serde::Deserializer<'de> for &'de Table {
 
     forward_to_deserialize_any! {
         bool i8 i16 i32 i64 i128 u8 u16 u32 u64 u128 f32 f64 char str string
-        bytes byte_buf option unit unit_struct newtype_struct seq tuple
+        bytes byte_buf unit unit_struct seq tuple
         tuple_struct struct identifier ignored_any
     }
 }
