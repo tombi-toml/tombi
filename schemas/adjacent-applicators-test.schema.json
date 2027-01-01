@@ -263,6 +263,13 @@
       "deprecated": true,
       "properties": { "foo": { "type": "integer" } }
     },
+    "deprecated_conditional_string": {
+      "type": "string",
+      "deprecated": true,
+      "default": "x-default",
+      "if": { "pattern": "^x-" },
+      "then": { "minLength": 5 }
+    },
     "date_string": { "type": "string", "format": "date" },
     "integer_property_names": {
       "type": "object",
