@@ -333,6 +333,9 @@ async fn validate_array(
                     SeverityLevelDefaultError::default(),
                     &mut total_diagnostics,
                 );
+            } else if array_schema.additional_items == Some(true) {
+                // Allowed by `true`, which also counts as evaluated
+                evaluated[index] = true;
             }
         }
     } else if let Some(items) = &array_schema.items {
@@ -756,6 +759,11 @@ async fn validate_array(
             array_value.comment_directives(),
             lint_rules.as_ref().map(|rules| &rules.common),
         );
+    }
+
+    // `unevaluatedItems: true` evaluates whatever is left
+    if array_schema.unevaluated_items == Some(true) {
+        evaluated.fill(true);
     }
 
     for (index, matched) in evaluated.iter().enumerate() {
